@@ -46,17 +46,21 @@ const groupToggle = document.getElementById("group-toggle");
 
 const ALL = "all";
 const ACTIVE_GROUP_KEY = "activeGroup";
+const COLLAPSED_KEY = "collapsedRules";
 const REDIRECTOR_IMPORT_TAB = "Imported from Redirector";
 
 let rules = [];
 let groups = [];
 let activeGroup = ALL;
+// Rule ids shown as a single line (per-device UI preference, kept in storage.local)
+let collapsedRules = new Set();
 
 // === Initialization ===
 
 async function init() {
-  const { [ACTIVE_GROUP_KEY]: saved } = await chrome.storage.local.get(ACTIVE_GROUP_KEY);
-  activeGroup = saved || ALL;
+  const stored = await chrome.storage.local.get([ACTIVE_GROUP_KEY, COLLAPSED_KEY]);
+  activeGroup = stored[ACTIVE_GROUP_KEY] || ALL;
+  collapsedRules = new Set(stored[COLLAPSED_KEY] || []);
   await loadEnabled();
   await loadRules();
   attachEventListeners();
@@ -85,6 +89,7 @@ async function loadRules() {
   if (res?.ok) {
     rules = res.rules;
     groups = res.groups || [];
+    pruneCollapsed();
     if (activeGroup !== ALL && !groups.some((g) => g.id === activeGroup)) {
       setActiveGroup(ALL);
     }
@@ -121,10 +126,35 @@ function renderRules() {
   });
 }
 
+/** Forget collapsed ids whose rules no longer exist. */
+function pruneCollapsed() {
+  const live = new Set(rules.map((r) => r.id));
+  const kept = [...collapsedRules].filter((id) => live.has(id));
+  if (kept.length !== collapsedRules.size) {
+    collapsedRules = new Set(kept);
+    chrome.storage.local.set({ [COLLAPSED_KEY]: kept });
+  }
+}
+
+function setCollapseState(item, button, collapsed) {
+  item.classList.toggle("collapsed", collapsed);
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.title = collapsed ? "Expand" : "Collapse";
+}
+
+function toggleCollapsed(ruleId, item, button) {
+  const collapsed = !collapsedRules.has(ruleId);
+  if (collapsed) collapsedRules.add(ruleId);
+  else collapsedRules.delete(ruleId);
+  chrome.storage.local.set({ [COLLAPSED_KEY]: [...collapsedRules] });
+  setCollapseState(item, button, collapsed);
+}
+
 function createRuleElement(rule) {
   const div = document.createElement("div");
   const tabOff = rule.enabled !== false && !isRuleActive(rule, groups);
-  div.className = `rule-item ${rule.enabled === false ? "disabled" : ""} ${tabOff ? "group-off" : ""}`;
+  const collapsed = collapsedRules.has(rule.id);
+  div.className = `rule-item ${rule.enabled === false ? "disabled" : ""} ${tabOff ? "group-off" : ""} ${collapsed ? "collapsed" : ""}`;
   div.dataset.ruleId = rule.id;
   const typeLabel = rule.type === "regex" ? "Regex" : "Wildcard";
   const group = activeGroup === ALL ? groupById(rule.groupId) : null;
@@ -132,6 +162,7 @@ function createRuleElement(rule) {
 
   div.innerHTML = `
     <div class="drag-handle" title="Drag to reorder">⠿</div>
+    <button type="button" class="collapse-btn" aria-label="Collapse rule" aria-expanded="${!collapsed}" title="${collapsed ? "Expand" : "Collapse"}">▾</button>
     <div class="rule-toggle">
       <input type="checkbox" ${rule.enabled !== false ? "checked" : ""} data-rule-id="${rule.id}" />
     </div>
@@ -716,6 +747,13 @@ function attachEventListeners() {
   });
 
   rulesListEl.addEventListener("click", async (e) => {
+    const collapseBtn = e.target.closest(".collapse-btn");
+    if (collapseBtn) {
+      const item = collapseBtn.closest(".rule-item");
+      toggleCollapsed(Number(item.dataset.ruleId), item, collapseBtn);
+      return;
+    }
+
     const ruleId = e.target.dataset.ruleId;
     if (!ruleId) return;
 
