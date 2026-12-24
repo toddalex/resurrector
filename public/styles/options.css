@@ -483,6 +483,7 @@ button:active {
 
 /* Label colors: each tile reads its palette from these variables (see "Label palette" below) */
 .rule-item {
+  position: relative;
   --t-bg: #f8fafc;
   --t-bg-hover: #ffffff;
   --t-border: var(--border);
@@ -816,6 +817,114 @@ button:active {
   .label-face {
     transition: none;
   }
+}
+
+/* Inline editing: the rule's own fields become inputs inside the tile */
+.rule-item.editing {
+  background: var(--t-bg-hover);
+  border-color: var(--t-border-hover);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-ink) 14%, transparent);
+}
+
+.rule-item.editing .drag-handle {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.rule-item.editing .collapse-btn {
+  opacity: 0.35;
+}
+
+.edit-input {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--t-field-border);
+  border-radius: 6px;
+  background: var(--t-field-bg);
+  color: var(--t-ink);
+  font-size: 12px;
+  font-family: 'SF Mono', Monaco, Consolas, monospace;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.edit-input.edit-name {
+  margin-bottom: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.edit-input.edit-url {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.edit-input:focus {
+  outline: none;
+  border-color: var(--t-ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-ink) 25%, transparent);
+}
+
+.edit-regex {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--t-ink);
+  cursor: pointer;
+}
+
+.edit-regex input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--t-ink);
+}
+
+.edit-error {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #b42318;
+  background: #fef3f2;
+  color: #912018;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.rule-actions .save-edit-btn {
+  background: var(--t-ink);
+  border-color: var(--t-ink);
+  color: var(--t-bg);
+  font-weight: 600;
+}
+
+.rule-actions .save-edit-btn:hover:not(:disabled) {
+  background: var(--t-ink);
+  border-color: var(--t-ink);
+  filter: brightness(1.15);
+}
+
+.rule-actions .save-edit-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Old contents fading out while a tile morphs (see morphTile); inherits the tile's old state classes
+   so descendant rules still match, but draws nothing of its own */
+.rule-item.morph-ghost {
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
 }
 
 /* Collapsed: one line — checkbox, name, type pill, edit/delete */

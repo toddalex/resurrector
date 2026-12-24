@@ -8,6 +8,7 @@ All notable changes to Resurrector (Redirector) will be documented in this file.
 - **Collapsible rules** — Each rule has a caret that collapses it to a single line showing the checkbox, rule name, Wildcard/Regex pill, and Edit/Delete buttons. Collapsed rules can still be toggled, edited, deleted, and dragged. Which rules are collapsed is remembered per device
 - **Label colors** — Tag any rule with a brand-style color (dusty blue, sage, oat, terracotta, dusty rose, warm taupe) from a **Label** button that slides a palette open beside it; the whole tile takes the color and its text and outlines adjust so contents stay readable. The palette closes after 10 seconds of inactivity. Labels are saved with the rule and included in import/export
 - **Smoother motion** — Collapsing and expanding rules now slides smoothly, with Edit/Delete resizing and gliding into place
+- **Edit in place** — Edit now opens right inside the rule's tile instead of scrolling up to the Add Rule form. Edit turns into **Save changes** (with **Cancel**), validation errors show inside the tile, Enter saves and Escape cancels, and you can edit several rules at once. The top form is now just for adding rules. Editing a collapsed rule slides it open
 
 ## [1.3.0] - 2026-11-21
 

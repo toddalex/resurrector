@@ -30,13 +30,11 @@ const masterToggle = document.getElementById("master-toggle");
 const closeBtn = document.getElementById("close-btn");
 const ruleForm = document.getElementById("rule-form");
 const formTitle = document.getElementById("form-title");
-const editRuleId = document.getElementById("edit-rule-id");
 const ruleName = document.getElementById("rule-name");
 const ruleFrom = document.getElementById("rule-from");
 const ruleTo = document.getElementById("rule-to");
 const ruleRegex = document.getElementById("rule-regex");
 const saveBtn = document.getElementById("save-btn");
-const cancelBtn = document.getElementById("cancel-btn");
 const rulesListEl = document.getElementById("rules-list");
 const exportBtn = document.getElementById("export-btn");
 const importBtn = document.getElementById("import-btn");
@@ -73,6 +71,8 @@ let collapsedRules = new Set();
 
 // === Initialization ===
 
+let syncQuietUntil = 0;
+
 async function init() {
   const stored = await chrome.storage.local.get([ACTIVE_GROUP_KEY, COLLAPSED_KEY]);
   activeGroup = stored[ACTIVE_GROUP_KEY] || ALL;
@@ -84,6 +84,8 @@ async function init() {
   // Auto-refresh rule list when rules sync from another device
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName === "sync" && (changes[RULES_KEY] || changes[GROUPS_KEY])) {
+      // Our own inline save already updated its tile; a re-render now would cut its animation short
+      if (Date.now() < syncQuietUntil) return;
       loadRules();
     }
   });
@@ -106,6 +108,7 @@ async function loadRules() {
     rules = res.rules;
     groups = res.groups || [];
     pruneCollapsed();
+    for (const id of editingRules.keys()) if (!rules.some((r) => r.id === id)) editingRules.delete(id);
     if (activeGroup !== ALL && !groups.some((g) => g.id === activeGroup)) {
       setActiveGroup(ALL);
     }
@@ -248,8 +251,9 @@ function toggleCollapsed(ruleId, item, button) {
 function createRuleElement(rule) {
   const div = document.createElement("div");
   const tabOff = rule.enabled !== false && !isRuleActive(rule, groups);
-  const collapsed = collapsedRules.has(rule.id);
-  div.className = `rule-item ${rule.enabled === false ? "disabled" : ""} ${tabOff ? "group-off" : ""} ${collapsed ? "collapsed" : ""}`;
+  const draft = editingRules.get(rule.id);
+  const collapsed = collapsedRules.has(rule.id) && !draft;
+  div.className = `rule-item ${rule.enabled === false ? "disabled" : ""} ${tabOff ? "group-off" : ""} ${collapsed ? "collapsed" : ""} ${draft ? "editing" : ""}`;
   div.dataset.ruleId = rule.id;
   const label = labelFor(rule.label);
   if (label.key) div.dataset.label = label.key;
@@ -258,6 +262,11 @@ function createRuleElement(rule) {
   const typeLabel = rule.type === "regex" ? "Regex" : "Wildcard";
   const group = activeGroup === ALL ? groupById(rule.groupId) : null;
   const groupBadge = group ? `<span class="rule-group-badge">${escapeHtml(group.name)}</span>` : "";
+
+  if (draft) {
+    div.innerHTML = editTileHtml(rule, draft);
+    return div;
+  }
 
   div.innerHTML = `
     <div class="drag-handle" title="Drag to reorder">⠿</div>
@@ -290,6 +299,241 @@ function createRuleElement(rule) {
   `;
 
   return div;
+}
+
+// === Inline editing (rule fields become inputs inside the tile) ===
+
+/** Drafts for tiles being edited, by rule id. Survive re-renders until saved or cancelled. */
+const editingRules = new Map();
+
+function editTileHtml(rule, draft) {
+  const field = (key, label, extra = "") =>
+    `<div class="rule-url"><span class="url-label">${label}</span><input type="text" class="edit-input edit-url" data-field="${key}" value="${escapeHtml(draft[key])}" spellcheck="false" autocomplete="off" aria-label="${label.replace(":", "")} URL"${extra} /></div>`;
+  return `
+    <div class="drag-handle" title="Finish editing to reorder" aria-hidden="true">⠿</div>
+    <button type="button" class="collapse-btn" inert aria-label="Collapse rule" aria-expanded="true">${chevron(16)}</button>
+    <div class="rule-toggle">
+      <input type="checkbox" ${rule.enabled !== false ? "checked" : ""} data-rule-id="${rule.id}" />
+    </div>
+    <div class="rule-info">
+      <input type="text" class="edit-input edit-name" data-field="name" value="${escapeHtml(draft.name)}" placeholder="Rule name" aria-label="Rule name" autocomplete="off" />
+      <div class="rule-urls">
+        ${field("from", "From:")}
+        ${field("to", "To:")}
+      </div>
+      <label class="edit-regex"><input type="checkbox" data-field="regex" ${draft.isRegex ? "checked" : ""} /> Use regular expression</label>
+      <div class="edit-error" role="alert"${draft.error ? "" : " hidden"}>${escapeHtml(draft.error)}</div>
+    </div>
+    <div class="rule-actions">
+      <button class="save-edit-btn" data-rule-id="${rule.id}">Save changes</button>
+      <button class="cancel-edit-btn" data-rule-id="${rule.id}">Cancel</button>
+    </div>
+  `;
+}
+
+function showEditError(item, message) {
+  const box = item?.querySelector(".edit-error");
+  if (!box || (box.hidden && !message) || box.textContent === message) return;
+  resizeTile(item, () => {
+    box.textContent = message;
+    box.hidden = !message;
+  });
+  if (message && !prefersReducedMotion()) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: "backwards" });
+}
+
+const MORPH_FADE_OUT_MS = 160;
+const MORPH_FADE_IN_MS = 220;
+const MORPH_FADE_IN_DELAY_MS = 90;
+const GHOST_SKIP_CLASSES = new Set(["disabled", "group-off", "measuring", "animating"]);
+
+const partOpacities = (item) => SLIDE_PARTS.map((sel) => parseFloat(getComputedStyle(item.querySelector(sel)).opacity));
+
+/** Where a tile is right now: box, colors, and where each part sits (used to carry it to the next state). */
+function snapshotMorph(item) {
+  const cs = getComputedStyle(item);
+  return {
+    box: {
+      height: `${item.offsetHeight}px`,
+      paddingTop: cs.paddingTop,
+      paddingBottom: cs.paddingBottom,
+      backgroundColor: cs.backgroundColor,
+      borderColor: cs.borderTopColor,
+      boxShadow: cs.boxShadow,
+    },
+    padTop: parseFloat(cs.paddingTop),
+    tops: partTops(item),
+    opacity: partOpacities(item),
+    angle: item.classList.contains("collapsed") ? -90 : 0,
+  };
+}
+
+/**
+ * Re-render one tile in place (entering or leaving the inline editor) and glide from the old look to the
+ * new one: the tile's height, padding and colors slide, every part travels to its new spot, the caret turns,
+ * and the old info/buttons fade out while the new ones fade in. Works from the collapsed state too.
+ */
+function morphTile(id) {
+  const item = labelItem(id);
+  const rule = rules.find((r) => r.id === id);
+  if (!item || !rule) return null;
+  const fresh = createRuleElement(rule);
+  const adopt = () => {
+    item.className = fresh.className;
+    if (fresh.dataset.label) item.dataset.label = fresh.dataset.label;
+    else delete item.dataset.label;
+    item.replaceChildren(...fresh.childNodes);
+  };
+  if (prefersReducedMotion()) {
+    adopt();
+    return item;
+  }
+
+  // Settle anything still running so we measure real layout
+  item.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  item.querySelectorAll(":scope > .morph-ghost").forEach((g) => g.remove());
+  item.classList.remove("animating");
+
+  // Ghosts: copies of the old info and buttons that fade out on top of the new ones
+  const itemRect = item.getBoundingClientRect();
+  const ghostClass = [...item.classList].filter((c) => !GHOST_SKIP_CLASSES.has(c)).join(" ");
+  const ghosts = [".rule-info", ".rule-actions"].map((sel) => {
+    const el = item.querySelector(sel);
+    const r = el.getBoundingClientRect();
+    const ghost = document.createElement("div");
+    ghost.className = `${ghostClass} morph-ghost`;
+    ghost.setAttribute("aria-hidden", "true");
+    if (item.dataset.label) ghost.dataset.label = item.dataset.label;
+    ghost.style.cssText = `left:${r.left - itemRect.left - item.clientLeft}px;top:${r.top - itemRect.top - item.clientTop}px;width:${r.width}px;height:${r.height}px`;
+    ghost.append(el.cloneNode(true));
+    return ghost;
+  });
+
+  // Measure with CSS transitions off: from = as it is, to = at rest after the change,
+  // end = after the change but laid out the way it is while sliding (rows pinned to the top)
+  const from = snapshotMorph(item);
+  adopt();
+  item.classList.add("measuring");
+  const to = snapshotMorph(item);
+  item.classList.add("animating");
+  const endTops = partTops(item);
+  item.classList.remove("measuring");
+  item.append(...ghosts);
+
+  const timing = { duration: COLLAPSE_MS, easing: COLLAPSE_EASING };
+  const padShift = to.padTop - from.padTop;
+  const clear = () => {
+    item.classList.remove("animating");
+    item.querySelectorAll(":scope > .morph-ghost").forEach((g) => g.remove());
+  };
+  const slide = item.animate([from.box, to.box], timing);
+  slide.onfinish = clear;
+  slide.oncancel = clear;
+
+  SLIDE_PARTS.forEach((sel, i) => {
+    const el = item.querySelector(sel);
+    const startLayoutTop = endTops[i] - padShift;
+    const turn = (deg) => (sel === ".collapse-btn" ? ` rotate(${deg}deg)` : "");
+    const first = { transform: `translateY(${from.tops[i] - startLayoutTop}px)${turn(from.angle)}` };
+    const last = { transform: `translateY(${to.tops[i] - endTops[i]}px)${turn(to.angle)}` };
+    if (i < 3) {
+      first.opacity = from.opacity[i];
+      last.opacity = to.opacity[i];
+    }
+    el.animate([first, last], timing);
+  });
+
+  item.querySelector(".rule-info").animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: MORPH_FADE_IN_MS, delay: MORPH_FADE_IN_DELAY_MS, easing: "ease-out", fill: "backwards",
+  });
+  item.querySelector(".rule-actions").animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: MORPH_FADE_IN_MS, delay: MORPH_FADE_IN_DELAY_MS, easing: "ease-out", fill: "backwards",
+  });
+  ghosts.forEach((g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MORPH_FADE_OUT_MS, easing: "ease-in", fill: "forwards" }));
+
+  return item;
+}
+
+/** Make a change inside a tile (like showing an error) and slide its height and buttons to the new size. */
+function resizeTile(item, mutate) {
+  if (!item || prefersReducedMotion()) {
+    mutate();
+    return;
+  }
+  item.getAnimations().forEach((a) => a.cancel());
+  const actions = item.querySelector(".rule-actions");
+  const fromHeight = item.offsetHeight;
+  const fromTop = actions.getBoundingClientRect().top;
+  mutate();
+  const toHeight = item.offsetHeight;
+  if (fromHeight === toHeight) return;
+  const shift = fromTop - actions.getBoundingClientRect().top;
+  item.classList.add("animating");
+  const timing = { duration: 220, easing: COLLAPSE_EASING };
+  const slide = item.animate([{ height: `${fromHeight}px` }, { height: `${toHeight}px` }], timing);
+  const done = () => item.classList.remove("animating");
+  slide.onfinish = done;
+  slide.oncancel = done;
+  actions.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], timing);
+}
+
+function startEdit(id) {
+  const rule = rules.find((r) => r.id === id);
+  if (!rule || editingRules.has(id)) return;
+  if (openLabelRuleId === id) closeLabelPalette();
+  if (collapsedRules.delete(id)) chrome.storage.local.set({ [COLLAPSED_KEY]: [...collapsedRules] });
+  editingRules.set(id, {
+    name: rule.name || "",
+    from: rule.from || "",
+    to: rule.type === "regex" ? (rule.regexSubstitution || rule.to || "") : (rule.to || ""),
+    isRegex: rule.type === "regex",
+    error: "",
+  });
+  const item = morphTile(id);
+  item?.querySelector(".edit-name")?.focus({ preventScroll: true });
+  // Bring the whole editor into view if it grew past the bottom, without jumping anywhere else
+  setTimeout(() => item?.scrollIntoView({ block: "nearest", behavior: "smooth" }), COLLAPSE_MS);
+}
+
+function cancelEdit(id) {
+  if (!editingRules.delete(id)) return;
+  const item = morphTile(id);
+  item?.querySelector(".edit-btn")?.focus({ preventScroll: true });
+}
+
+async function saveEdit(id) {
+  const draft = editingRules.get(id);
+  if (!draft) return;
+  const item = labelItem(id);
+
+  const built = buildRuleFromInput(draft);
+  if (built.error) {
+    draft.error = built.error;
+    showEditError(item, built.error);
+    return;
+  }
+  // Show the normalized URLs (e.g. an added protocol) in case the save fails
+  draft.from = built.from;
+  draft.to = built.to;
+  const saveBtnEl = item?.querySelector(".save-edit-btn");
+  if (saveBtnEl) saveBtnEl.disabled = true;
+
+  try {
+    syncQuietUntil = Date.now() + 2000;
+    const res = await msgUpdateRule({ ...built.rule, id });
+    if (res?.ok) {
+      editingRules.delete(id);
+      const i = rules.findIndex((r) => r.id === id);
+      if (i !== -1 && res.rule) rules[i] = res.rule;
+      morphTile(id);
+      return;
+    }
+    draft.error = "Failed to update rule: " + (res?.error || "Unknown error");
+  } catch (err) {
+    draft.error = "Error saving rule: " + err.message;
+  }
+  const again = labelItem(id);
+  again?.querySelector(".save-edit-btn")?.removeAttribute("disabled");
+  showEditError(again, draft.error);
 }
 
 // === Label palette (slides open to the left of the Label button) ===
@@ -670,7 +914,6 @@ function isValidRedirectUrl(url) {
 // === Form Management ===
 
 function updateFormTitle() {
-  if (editRuleId.value) return;
   const group = groupById(activeGroup);
   formTitle.textContent = "Add New Rule";
   if (group) {
@@ -682,117 +925,90 @@ function updateFormTitle() {
 }
 
 function resetForm() {
-  editRuleId.value = "";
   ruleName.value = "";
   ruleFrom.value = "";
   ruleTo.value = "";
   ruleRegex.checked = false;
   updateFormTitle();
   saveBtn.textContent = "Add Rule";
-  cancelBtn.style.display = "none";
 }
 
-function populateForm(rule) {
-  editRuleId.value = rule.id;
-  ruleName.value = rule.name || "";
-  ruleFrom.value = rule.from || "";
-  ruleTo.value = rule.type === "regex" ? (rule.regexSubstitution || rule.to) : (rule.to || "");
-  ruleRegex.checked = rule.type === "regex";
-  formTitle.textContent = "Edit Rule";
-  saveBtn.textContent = "Save Changes";
-  cancelBtn.style.display = "inline-flex";
-}
+/**
+ * Check a rule's fields and build the rule object to save. Shared by the Add form and the inline editor.
+ * Returns { error } (a message for the user) or { rule, from, to } with the URLs normalized.
+ */
+function buildRuleFromInput({ name, from, to, isRegex }) {
+  let fromUrl = from.trim();
+  let toUrl = to.trim();
 
-async function handleFormSubmit(e) {
-  e.preventDefault();
-
-  const isRegex = ruleRegex.checked;
-  let fromUrl = ruleFrom.value.trim();
-  let toUrl = ruleTo.value.trim();
-
-  if (!fromUrl) {
-    alert("'From URL' is required.");
-    return;
-  }
-
-  if (!toUrl) {
-    alert("'To URL' is required.");
-    return;
-  }
+  if (!fromUrl) return { error: "'From URL' is required." };
+  if (!toUrl) return { error: "'To URL' is required." };
 
   if (!isRegex) {
     fromUrl = normalizeUrl(fromUrl);
     toUrl = normalizeUrl(toUrl);
-    
-    ruleFrom.value = fromUrl;
-    ruleTo.value = toUrl;
-    
+
     if (!isValidRedirectUrl(toUrl)) {
-      alert("Invalid 'To URL'. Please enter a valid URL starting with http:// or https://\n\nExample: https://example.com/");
-      return;
+      return { error: "Invalid 'To URL'. Please enter a valid URL starting with http:// or https://\n\nExample: https://example.com/" };
     }
 
     // Validate "From URL" has a protocol or wildcard
     if (!fromUrl.startsWith("http://") && !fromUrl.startsWith("https://") && !fromUrl.startsWith("*")) {
-      alert("Invalid 'From URL'. Please enter a URL starting with http://, https://, or * for wildcard.\n\nExample: https://old-site.com/*");
-      return;
+      return { error: "Invalid 'From URL'. Please enter a URL starting with http://, https://, or * for wildcard.\n\nExample: https://old-site.com/*" };
     }
   } else {
     // Validate regex pattern syntax
     try {
       new RegExp(fromUrl);
     } catch {
-      alert("Invalid regex pattern in 'From URL'. Please check your syntax.\n\nTest patterns at regex101.com (select Golang flavor for RE2 compatibility).");
-      return;
+      return { error: "Invalid regex pattern in 'From URL'. Please check your syntax.\n\nTest patterns at regex101.com (select Golang flavor for RE2 compatibility)." };
     }
     // Check for RE2-incompatible features
     const re2Issues = checkRe2Compatibility(fromUrl);
     if (re2Issues.length > 0) {
-      alert(
-        "Your regex uses features not supported by Chrome's RE2 engine:\n\n" +
-        re2Issues.map((i) => "  - " + i).join("\n") +
-        "\n\nChrome does not support lookaheads, lookbehinds, or word boundaries.\n" +
-        "Tip: Use the Golang flavor on regex101.com for RE2-compatible testing."
-      );
-      return;
+      return {
+        error:
+          "Your regex uses features not supported by Chrome's RE2 engine:\n\n" +
+          re2Issues.map((i) => "  - " + i).join("\n") +
+          "\n\nChrome does not support lookaheads, lookbehinds, or word boundaries.\n" +
+          "Tip: Use the Golang flavor on regex101.com for RE2-compatible testing.",
+      };
     }
   }
 
-  const rule = {
-    name: ruleName.value.trim(),
-    from: fromUrl,
-    type: isRegex ? "regex" : "wildcard",
-  };
+  const rule = { name: name.trim(), from: fromUrl, type: isRegex ? "regex" : "wildcard" };
+  if (isRegex) rule.regexSubstitution = toUrl;
+  else rule.to = toUrl;
+  return { rule, from: fromUrl, to: toUrl };
+}
 
-  if (isRegex) {
-    rule.regexSubstitution = toUrl;
-  } else {
-    rule.to = toUrl;
+async function handleFormSubmit(e) {
+  e.preventDefault();
+
+  const built = buildRuleFromInput({
+    name: ruleName.value,
+    from: ruleFrom.value,
+    to: ruleTo.value,
+    isRegex: ruleRegex.checked,
+  });
+  if (built.error) {
+    alert(built.error);
+    return;
   }
+  ruleFrom.value = built.from;
+  ruleTo.value = built.to;
 
-  const editId = editRuleId.value;
+  const rule = built.rule;
+  if (groupById(activeGroup)) rule.groupId = activeGroup;
 
   try {
-    if (editId) {
-      rule.id = Number(editId);
-      const res = await msgUpdateRule(rule);
-      if (res?.ok) {
-        resetForm();
-        showFeedback(saveBtn, "Saved!", "#10b981");
-        await loadRules();
-      } else {
-        alert("Failed to update rule: " + (res?.error || "Unknown error"));
-      }
+    const res = await msgAddRule(rule);
+    if (res?.ok) {
+      resetForm();
+      showFeedback(saveBtn, "Added!", "#10b981");
+      await loadRules();
     } else {
-      if (groupById(activeGroup)) rule.groupId = activeGroup;
-      const res = await msgAddRule(rule);
-      if (res?.ok) {
-        resetForm();
-        showFeedback(saveBtn, "Added!", "#10b981");
-        await loadRules();
-      } else {
-        alert("Failed to add rule: " + (res?.error || "Unknown error"));
-      }
+      alert("Failed to add rule: " + (res?.error || "Unknown error"));
     }
   } catch (err) {
     alert("Error saving rule: " + err.message);
@@ -887,9 +1103,6 @@ function attachEventListeners() {
   // Form submission
   ruleForm.addEventListener("submit", handleFormSubmit);
 
-  // Cancel edit
-  cancelBtn.addEventListener("click", resetForm);
-
   // Any activity inside the open tile keeps the label palette open
   for (const type of ["pointermove", "keydown", "focusin"]) {
     rulesListEl.addEventListener(type, (e) => {
@@ -897,8 +1110,39 @@ function attachEventListeners() {
     });
   }
 
+  // Inline editor: keep each draft in step with its fields; Enter saves, Escape cancels
+  rulesListEl.addEventListener("input", (e) => {
+    const field = e.target.dataset?.field;
+    if (!field || field === "regex") return;
+    const id = Number(e.target.closest(".rule-item")?.dataset.ruleId);
+    const draft = editingRules.get(id);
+    if (!draft) return;
+    draft[field] = e.target.value;
+    if (draft.error) {
+      draft.error = "";
+      showEditError(e.target.closest(".rule-item"), "");
+    }
+  });
+  rulesListEl.addEventListener("keydown", (e) => {
+    if (!e.target.matches?.(".edit-input")) return;
+    const id = Number(e.target.closest(".rule-item").dataset.ruleId);
+    if (e.key === "Enter") {
+      e.preventDefault();
+      saveEdit(id);
+    } else if (e.key === "Escape") {
+      e.stopPropagation();
+      cancelEdit(id);
+    }
+  });
+
   // Rules list interactions
   rulesListEl.addEventListener("change", async (e) => {
+    if (e.target.dataset.field === "regex") {
+      const id = Number(e.target.closest(".rule-item").dataset.ruleId);
+      const draft = editingRules.get(id);
+      if (draft) draft.isRegex = e.target.checked;
+      return;
+    }
     if (e.target.type === "checkbox" && e.target.dataset.ruleId) {
       const id = Number(e.target.dataset.ruleId);
       const enabled = e.target.checked;
@@ -935,13 +1179,9 @@ function attachEventListeners() {
     const ruleId = e.target.dataset.ruleId;
     if (!ruleId) return;
 
-    if (e.target.classList.contains("edit-btn")) {
-      const rule = rules.find((r) => r.id === Number(ruleId));
-      if (rule) {
-        populateForm(rule);
-        ruleForm.scrollIntoView({ behavior: "smooth" });
-      }
-    }
+    if (e.target.classList.contains("edit-btn")) startEdit(Number(ruleId));
+    if (e.target.classList.contains("save-edit-btn")) await saveEdit(Number(ruleId));
+    if (e.target.classList.contains("cancel-edit-btn")) cancelEdit(Number(ruleId));
 
     if (e.target.classList.contains("delete-btn")) {
       if (confirm("Delete this rule?")) {
