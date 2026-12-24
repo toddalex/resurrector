@@ -9,6 +9,7 @@ All notable changes to Resurrector (Redirector) will be documented in this file.
 - **Label colors** — Tag any rule with a brand-style color (dusty blue, sage, oat, terracotta, dusty rose, warm taupe) from a **Label** button that slides a palette open beside it; the whole tile takes the color and its text and outlines adjust so contents stay readable. The palette closes after 10 seconds of inactivity. Labels are saved with the rule and included in import/export
 - **Smoother motion** — Collapsing and expanding rules now slides smoothly, with Edit/Delete resizing and gliding into place
 - **Edit in place** — Edit now opens right inside the rule's tile instead of scrolling up to the Add Rule form. Edit turns into **Save changes** (with **Cancel**), validation errors show inside the tile, Enter saves and Escape cancels, and you can edit several rules at once. The top form is now just for adding rules. Editing a collapsed rule slides it open
+- **Compact, minimizable Add Rule panel** — The Add Rule form is about half its old height: From and To each get a full-width row, and Name, Regex and Add rule share the last row. Click the header to minimize it to a slim dark bar; the state is remembered
 
 ## [1.3.0] - 2026-11-21
 

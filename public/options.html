@@ -21,44 +21,46 @@
     </header>
 
     <main>
-      <!-- Add Rule Form -->
-      <section class="add-rule-panel">
-        <h2 id="form-title">Add New Rule</h2>
-        
-        <form id="rule-form">
-          <div class="form-group">
-            <label for="rule-name">Name</label>
-            <input type="text" id="rule-name" placeholder="e.g., Redirect old API" required />
-          </div>
+      <!-- Add Rule Form (minimizes to a slim bar) -->
+      <section class="add-rule-panel" id="add-rule-panel">
+        <h2 class="ar-heading">
+          <button type="button" class="ar-head" id="add-rule-toggle" aria-expanded="true" aria-controls="add-rule-body">
+            <span class="ar-plus" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 2v8M2 6h8"/></svg>
+            </span>
+            <span id="form-title">Add new rule</span>
+            <span class="ar-help" id="add-rule-help">Use * as a wildcard, or switch on Regex</span>
+            <span class="ar-chev" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+            </span>
+          </button>
+        </h2>
 
-          <div class="form-row">
-            <div class="form-group flex-1">
-              <label for="rule-from">From URL</label>
-              <input type="text" id="rule-from" placeholder="e.g., https://old.example.com/*" required />
-              <p class="hint">Use * as wildcard or enable regex mode</p>
-            </div>
-            
-            <div class="form-group flex-1">
-              <label for="rule-to">To URL</label>
-              <input type="text" id="rule-to" placeholder="e.g., https://new.example.com/" required />
-              <p class="hint">Destination URL (use \1, \2 for regex groups)</p>
-            </div>
+        <div class="ar-body" id="add-rule-body">
+          <div>
+            <form id="rule-form" class="ar-form">
+              <div class="ar-row">
+                <label for="rule-from">From</label>
+                <input type="text" id="rule-from" class="mono" placeholder="e.g., https://old.example.com/*" required spellcheck="false" autocomplete="off" />
+              </div>
+              <div class="ar-row">
+                <label for="rule-to">To</label>
+                <input type="text" id="rule-to" class="mono" placeholder="e.g., https://new.example.com/" required spellcheck="false" autocomplete="off" />
+              </div>
+              <div class="ar-row">
+                <label for="rule-name">Name</label>
+                <div class="ar-name-line">
+                  <input type="text" id="rule-name" placeholder="e.g., Redirect old API" required autocomplete="off" />
+                  <label class="ar-regex" title="Match the From URL with a regular expression (RE2 syntax)">
+                    <input type="checkbox" id="rule-regex" />
+                    Regex
+                  </label>
+                  <button type="submit" class="primary ar-add" id="save-btn">Add rule</button>
+                </div>
+              </div>
+            </form>
           </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label>
-                <input type="checkbox" id="rule-regex" />
-                Use Regular Expression
-              </label>
-              <p class="hint">Enable regex pattern matching (RE2 syntax)</p>
-            </div>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" class="primary" id="save-btn">Add Rule</button>
-          </div>
-        </form>
+        </div>
       </section>
 
       <!-- Rules List -->

@@ -46,6 +46,7 @@ const groupToggle = document.getElementById("group-toggle");
 const ALL = "all";
 const ACTIVE_GROUP_KEY = "activeGroup";
 const COLLAPSED_KEY = "collapsedRules";
+const ADD_MINIMIZED_KEY = "addPanelMinimized";
 const REDIRECTOR_IMPORT_TAB = "Imported from Redirector";
 
 // Label colors (styles live in options.css under .rule-item[data-label]). Keys are short: they sync.
@@ -74,9 +75,10 @@ let collapsedRules = new Set();
 let syncQuietUntil = 0;
 
 async function init() {
-  const stored = await chrome.storage.local.get([ACTIVE_GROUP_KEY, COLLAPSED_KEY]);
+  const stored = await chrome.storage.local.get([ACTIVE_GROUP_KEY, COLLAPSED_KEY, ADD_MINIMIZED_KEY]);
   activeGroup = stored[ACTIVE_GROUP_KEY] || ALL;
   collapsedRules = new Set(stored[COLLAPSED_KEY] || []);
+  setAddPanelMinimized(Boolean(stored[ADD_MINIMIZED_KEY]));
   await loadEnabled();
   await loadRules();
   attachEventListeners();
@@ -913,13 +915,34 @@ function isValidRedirectUrl(url) {
 
 // === Form Management ===
 
+const addPanel = document.getElementById("add-rule-panel");
+const addToggle = document.getElementById("add-rule-toggle");
+const addBody = document.getElementById("add-rule-body");
+const addHelp = document.getElementById("add-rule-help");
+const HELP_WILDCARD = "Use * as a wildcard, or switch on Regex";
+const HELP_REGEX = "Regex (RE2): use \\1, \\2 in To for capture groups";
+
+/** Minimize the Add Rule panel to a slim bar (the fields leave the tab order while it is hidden). */
+function setAddPanelMinimized(minimized) {
+  addPanel.classList.toggle("minimized", minimized);
+  addToggle.setAttribute("aria-expanded", String(!minimized));
+  addBody.toggleAttribute("inert", minimized);
+}
+
+function toggleAddPanel() {
+  const minimized = !addPanel.classList.contains("minimized");
+  setAddPanelMinimized(minimized);
+  chrome.storage.local.set({ [ADD_MINIMIZED_KEY]: minimized });
+  if (!minimized) setTimeout(() => ruleFrom.focus({ preventScroll: true }), COLLAPSE_MS);
+}
+
 function updateFormTitle() {
   const group = groupById(activeGroup);
-  formTitle.textContent = "Add New Rule";
+  formTitle.textContent = "Add new rule";
   if (group) {
     const where = document.createElement("span");
     where.className = "form-title-tab";
-    where.textContent = ` in ${group.name}`;
+    where.textContent = group.name;
     formTitle.append(where);
   }
 }
@@ -929,8 +952,9 @@ function resetForm() {
   ruleFrom.value = "";
   ruleTo.value = "";
   ruleRegex.checked = false;
+  addHelp.textContent = HELP_WILDCARD;
   updateFormTitle();
-  saveBtn.textContent = "Add Rule";
+  saveBtn.textContent = "Add rule";
 }
 
 /**
@@ -1102,6 +1126,10 @@ function attachEventListeners() {
 
   // Form submission
   ruleForm.addEventListener("submit", handleFormSubmit);
+  addToggle.addEventListener("click", toggleAddPanel);
+  ruleRegex.addEventListener("change", () => {
+    addHelp.textContent = ruleRegex.checked ? HELP_REGEX : HELP_WILDCARD;
+  });
 
   // Any activity inside the open tile keeps the label palette open
   for (const type of ["pointermove", "keydown", "focusin"]) {

@@ -147,65 +147,229 @@ main {
 .add-rule-panel {
   background: var(--card);
   border-radius: var(--radius);
-  padding: 20px;
   margin-bottom: 20px;
   box-shadow: var(--shadow);
+  overflow: hidden;
 }
 
-.form-group {
-  margin-bottom: 16px;
+.ar-heading {
+  margin: 0;
+  font-size: inherit;
 }
 
-.form-group label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 6px;
-  color: var(--fg);
-}
-
-.form-group input[type="text"] {
+/* Header doubles as the minimize button; minimized, it becomes a dark bar so adding stays one click away */
+.ar-head {
   width: 100%;
-  padding: 10px 12px;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  font-size: 14px;
-  font-family: inherit;
-  transition: all 0.2s;
+  padding: 14px 20px;
+  gap: 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 650;
+  text-align: left;
+  transition: background 0.3s, color 0.3s;
 }
 
-.form-group input[type="text"]:focus {
+.ar-head:hover {
+  background: var(--bg);
+}
+
+.ar-head:active {
+  transform: none;
+}
+
+.ar-head:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -3px;
+}
+
+.ar-plus {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  transition: background 0.3s, color 0.3s;
+}
+
+.ar-help {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  transition: opacity 0.2s;
+}
+
+.ar-chev {
+  display: grid;
+  place-items: center;
+  transform: rotate(180deg);
+  transition: transform 0.34s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.form-title-tab {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: color 0.3s, border-color 0.3s;
+}
+
+.add-rule-panel.minimized .ar-head {
+  background: var(--primary);
+  color: #fff;
+}
+
+.add-rule-panel.minimized .ar-head:hover {
+  background: var(--primary-hover);
+}
+
+.add-rule-panel.minimized .ar-plus {
+  background: #fff;
+  color: var(--primary);
+}
+
+.add-rule-panel.minimized .form-title-tab {
+  color: #cbd5e1;
+  border-color: #475569;
+}
+
+.add-rule-panel.minimized .ar-help {
+  opacity: 0;
+}
+
+.add-rule-panel.minimized .ar-chev {
+  transform: none;
+}
+
+.ar-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.34s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.add-rule-panel.minimized .ar-body {
+  grid-template-rows: 0fr;
+}
+
+.ar-body > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ar-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 20px 18px;
+}
+
+.ar-row {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.ar-row > label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ar-form input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ar-form input.mono {
+  font-family: 'SF Mono', Monaco, Consolas, monospace;
+  font-size: 12px;
+}
+
+.ar-form input[type="text"]:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--ring);
 }
 
-.form-row {
+.ar-name-line {
   display: flex;
-  gap: 16px;
+  align-items: center;
+  gap: 8px;
 }
 
-.flex-1 {
+.ar-name-line input[type="text"] {
   flex: 1;
 }
 
-.form-group input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  margin-right: 8px;
-  vertical-align: middle;
+.ar-regex {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.ar-regex:hover {
+  border-color: var(--border-strong);
+}
+
+.ar-regex:has(input:checked) {
+  background: #eef2f7;
+  border-color: var(--primary);
+}
+
+.ar-regex input {
+  margin: 0;
   accent-color: var(--primary);
 }
 
-.hint {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: var(--muted);
+.ar-regex:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
-.form-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 16px;
+button.ar-add {
+  height: 36px;
+  padding: 0 18px;
+  border-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-body,
+  .ar-chev,
+  .ar-head,
+  .ar-plus,
+  .ar-help {
+    transition: none;
+  }
 }
 
 button {
@@ -447,11 +611,6 @@ button:active {
 
 .toggle-switch.small input:checked + .toggle-slider:before {
   transform: translateX(14px);
-}
-
-.form-title-tab {
-  font-weight: 500;
-  color: var(--muted);
 }
 
 .rules-actions {
@@ -1003,11 +1162,6 @@ button:active {
 @media (max-width: 768px) {
   body {
     padding: 16px;
-  }
-
-  .form-row {
-    flex-direction: column;
-    gap: 0;
   }
 
   .rule-item {
