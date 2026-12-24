@@ -14,6 +14,7 @@ import {
   msgUpdateRule,
   msgDeleteRule,
   msgToggleRule,
+  msgSetLabel,
   msgExportRules,
   msgImportRules,
   msgReorderRules,
@@ -48,6 +49,21 @@ const ALL = "all";
 const ACTIVE_GROUP_KEY = "activeGroup";
 const COLLAPSED_KEY = "collapsedRules";
 const REDIRECTOR_IMPORT_TAB = "Imported from Redirector";
+
+// Label colors (styles live in options.css under .rule-item[data-label]). Keys are short: they sync.
+const LABELS = [
+  { key: "", name: "Default" },
+  { key: "blue", name: "Dusty blue" },
+  { key: "sage", name: "Sage" },
+  { key: "oat", name: "Oat" },
+  { key: "clay", name: "Terracotta" },
+  { key: "rose", name: "Dusty rose" },
+  { key: "taupe", name: "Warm taupe" },
+];
+// Bold chevron (currentColor) — the ▾ glyph is too faint to read as a control
+const chevron = (size) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>`;
+const labelFor = (key) => LABELS.find((l) => l.key === key) || LABELS[0];
 
 let rules = [];
 let groups = [];
@@ -119,6 +135,7 @@ function renderRules() {
     return;
   }
 
+  if (openLabelRuleId !== null && !shown.some((r) => r.id === openLabelRuleId)) closeLabelPalette();
   rulesListEl.innerHTML = "";
   shown.forEach((rule) => {
     const ruleEl = createRuleElement(rule);
@@ -138,8 +155,44 @@ function pruneCollapsed() {
 
 function setCollapseState(item, button, collapsed) {
   item.classList.toggle("collapsed", collapsed);
+  item.querySelector(".label-btn")?.toggleAttribute("inert", collapsed);
   button.setAttribute("aria-expanded", String(!collapsed));
   button.title = collapsed ? "Expand" : "Collapse";
+}
+
+const COLLAPSE_MS = 340;
+const COLLAPSE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Properties that change between a tile's expanded and collapsed button styles
+const BUTTON_PROPS = [
+  "width", "height", "fontSize", "opacity", "marginRight",
+  "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+  "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth",
+];
+const BUTTON_SELECTORS = [".label-btn", ".edit-btn", ".delete-btn"];
+
+// Top-level pieces of a tile that change vertical position when it collapses/expands
+const SLIDE_PARTS = [".drag-handle", ".collapse-btn", ".rule-toggle", ".rule-info", ".rule-actions"];
+
+/** Tile top offsets of every SLIDE_PART, relative to the tile's own top edge. */
+function partTops(item) {
+  const tileTop = item.getBoundingClientRect().top;
+  return SLIDE_PARTS.map((sel) => item.querySelector(sel).getBoundingClientRect().top - tileTop);
+}
+
+/** Where the tile and its action buttons are right now. */
+function snapshotTile(item) {
+  const cs = getComputedStyle(item);
+  return {
+    box: { height: `${item.offsetHeight}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom },
+    padTop: parseFloat(cs.paddingTop),
+    tops: partTops(item),
+    buttons: BUTTON_SELECTORS.map((sel) => {
+      const bcs = getComputedStyle(item.querySelector(sel));
+      return Object.fromEntries(BUTTON_PROPS.map((prop) => [prop, bcs[prop]]));
+    }),
+  };
 }
 
 function toggleCollapsed(ruleId, item, button) {
@@ -147,7 +200,49 @@ function toggleCollapsed(ruleId, item, button) {
   if (collapsed) collapsedRules.add(ruleId);
   else collapsedRules.delete(ruleId);
   chrome.storage.local.set({ [COLLAPSED_KEY]: [...collapsedRules] });
+  if (collapsed && openLabelRuleId === ruleId) closeLabelPalette();
+
+  // Settle any slide still running so we measure real layout
+  item.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  item.classList.remove("animating");
+
+  // Measure with CSS transitions off (they would hide the end state from us):
+  //   from = the tile as it is, to = the tile at rest after the toggle,
+  //   end  = the tile after the toggle but laid out the way it is while sliding (rows pinned to the top)
+  const from = snapshotTile(item);
+  item.classList.add("measuring");
   setCollapseState(item, button, collapsed);
+  const to = snapshotTile(item);
+  item.classList.add("animating");
+  const endTops = partTops(item);
+  item.classList.remove("measuring");
+  if (prefersReducedMotion() || from.box.height === to.box.height) {
+    item.classList.remove("animating");
+    return;
+  }
+
+  // While sliding, every part sits where the (pinned, padding-animated) layout puts it; a translateY
+  // per part carries it from where it was to where it will rest, so nothing jumps at either end.
+  const timing = { duration: COLLAPSE_MS, easing: COLLAPSE_EASING };
+  const padShift = to.padTop - from.padTop; // padding is animated from the old value to the new one
+  const slide = item.animate([from.box, to.box], timing);
+  SLIDE_PARTS.forEach((sel, i) => {
+    const startLayoutTop = endTops[i] - padShift;
+    item.querySelector(sel).animate(
+      [
+        { transform: `translateY(${from.tops[i] - startLayoutTop}px)` },
+        { transform: `translateY(${to.tops[i] - endTops[i]}px)` },
+      ],
+      timing
+    );
+  });
+  // The buttons resize in step (Label folds away, Edit/Delete scale down/up)
+  BUTTON_SELECTORS.forEach((sel, i) => {
+    item.querySelector(sel).animate([from.buttons[i], to.buttons[i]], timing);
+  });
+  const done = () => item.classList.remove("animating");
+  slide.onfinish = done;
+  slide.oncancel = done;
 }
 
 function createRuleElement(rule) {
@@ -156,13 +251,17 @@ function createRuleElement(rule) {
   const collapsed = collapsedRules.has(rule.id);
   div.className = `rule-item ${rule.enabled === false ? "disabled" : ""} ${tabOff ? "group-off" : ""} ${collapsed ? "collapsed" : ""}`;
   div.dataset.ruleId = rule.id;
+  const label = labelFor(rule.label);
+  if (label.key) div.dataset.label = label.key;
+  const labelOpen = openLabelRuleId === rule.id && !collapsed;
+  if (labelOpen) div.classList.add("label-open");
   const typeLabel = rule.type === "regex" ? "Regex" : "Wildcard";
   const group = activeGroup === ALL ? groupById(rule.groupId) : null;
   const groupBadge = group ? `<span class="rule-group-badge">${escapeHtml(group.name)}</span>` : "";
 
   div.innerHTML = `
     <div class="drag-handle" title="Drag to reorder">⠿</div>
-    <button type="button" class="collapse-btn" aria-label="Collapse rule" aria-expanded="${!collapsed}" title="${collapsed ? "Expand" : "Collapse"}">▾</button>
+    <button type="button" class="collapse-btn" aria-label="Collapse rule" aria-expanded="${!collapsed}" title="${collapsed ? "Expand" : "Collapse"}">${chevron(16)}</button>
     <div class="rule-toggle">
       <input type="checkbox" ${rule.enabled !== false ? "checked" : ""} data-rule-id="${rule.id}" />
     </div>
@@ -181,12 +280,64 @@ function createRuleElement(rule) {
       <span class="rule-type-badge">${typeLabel}</span>${groupBadge}
     </div>
     <div class="rule-actions">
+      <div class="label-swatches" role="radiogroup" aria-label="Label color"${labelOpen ? "" : " inert"}>
+        ${LABELS.map((l) => `<button type="button" class="label-swatch" role="radio" aria-checked="${l.key === label.key}" aria-label="${l.name}" title="${l.name}" data-value="${l.key}"><span class="label-dot"${l.key ? ` data-label="${l.key}"` : ""}></span></button>`).join("")}
+      </div>
+      <button type="button" class="label-btn" data-rule-id="${rule.id}"${collapsed ? " inert" : ""} aria-expanded="${labelOpen}" title="Label: ${label.name}"><span class="label-face label-face-closed">${TAG_ICON}Label</span><span class="label-face label-face-open" aria-hidden="true">${CHECK_ICON}Done</span></button>
       <button class="edit-btn" data-rule-id="${rule.id}" title="Edit">Edit</button>
       <button class="delete-btn" data-rule-id="${rule.id}" title="Delete">Delete</button>
     </div>
   `;
 
   return div;
+}
+
+// === Label palette (slides open to the left of the Label button) ===
+
+const LABEL_IDLE_MS = 10000;
+let openLabelRuleId = null;
+let labelIdleTimer = null;
+
+const TAG_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg>`;
+const CHECK_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+
+const labelItem = (ruleId) => rulesListEl.querySelector(`.rule-item[data-rule-id="${ruleId}"]`);
+
+function setLabelPalette(item, open) {
+  item.classList.toggle("label-open", open);
+  item.querySelector(".label-btn")?.setAttribute("aria-expanded", String(open));
+  item.querySelector(".label-swatches")?.toggleAttribute("inert", !open);
+}
+
+function armLabelIdleTimer() {
+  clearTimeout(labelIdleTimer);
+  labelIdleTimer = setTimeout(closeLabelPalette, LABEL_IDLE_MS);
+}
+
+function closeLabelPalette() {
+  clearTimeout(labelIdleTimer);
+  const id = openLabelRuleId;
+  openLabelRuleId = null;
+  if (id !== null) {
+    const item = labelItem(id);
+    if (item) setLabelPalette(item, false);
+  }
+}
+
+function toggleLabelPalette(item) {
+  const id = Number(item.dataset.ruleId);
+  if (openLabelRuleId === id) return closeLabelPalette();
+  closeLabelPalette();
+  openLabelRuleId = id;
+  setLabelPalette(item, true);
+  armLabelIdleTimer();
+}
+
+async function chooseLabel(item, value) {
+  armLabelIdleTimer();
+  const res = await msgSetLabel(Number(item.dataset.ruleId), value);
+  if (!res?.ok) alert("Failed to set label: " + (res?.error || "Unknown error"));
+  await loadRules(); // re-renders; the palette stays open (see createRuleElement)
 }
 
 // === Tabs ===
@@ -404,9 +555,17 @@ function initTabs() {
 
   document.addEventListener("click", (e) => {
     if (tabMenuEl && !tabMenuEl.contains(e.target)) closeTabMenu();
+    if (openLabelRuleId !== null && !e.target.closest(".rule-item.label-open .rule-actions")) closeLabelPalette();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeTabMenu();
+    if (e.key === "Escape") {
+      closeTabMenu();
+      if (openLabelRuleId !== null) {
+        const btn = labelItem(openLabelRuleId)?.querySelector(".label-btn");
+        closeLabelPalette();
+        btn?.focus();
+      }
+    }
   });
   // The menu is fixed-position, so close it rather than let it drift when anything scrolls
   document.addEventListener("scroll", closeTabMenu, true);
@@ -731,6 +890,13 @@ function attachEventListeners() {
   // Cancel edit
   cancelBtn.addEventListener("click", resetForm);
 
+  // Any activity inside the open tile keeps the label palette open
+  for (const type of ["pointermove", "keydown", "focusin"]) {
+    rulesListEl.addEventListener(type, (e) => {
+      if (openLabelRuleId !== null && e.target.closest?.(".rule-item.label-open")) armLabelIdleTimer();
+    });
+  }
+
   // Rules list interactions
   rulesListEl.addEventListener("change", async (e) => {
     if (e.target.type === "checkbox" && e.target.dataset.ruleId) {
@@ -747,6 +913,18 @@ function attachEventListeners() {
   });
 
   rulesListEl.addEventListener("click", async (e) => {
+    const swatch = e.target.closest(".label-swatch");
+    if (swatch) {
+      chooseLabel(swatch.closest(".rule-item"), swatch.dataset.value);
+      return;
+    }
+
+    const labelBtn = e.target.closest(".label-btn");
+    if (labelBtn) {
+      toggleLabelPalette(labelBtn.closest(".rule-item"));
+      return;
+    }
+
     const collapseBtn = e.target.closest(".collapse-btn");
     if (collapseBtn) {
       const item = collapseBtn.closest(".rule-item");

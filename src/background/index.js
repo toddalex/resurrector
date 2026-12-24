@@ -59,6 +59,17 @@ async function deleteRule(id) {
   await rebuildDnrFromStorage();
 }
 
+// Label color is cosmetic: no validation or DNR rebuild. Short keys keep the synced payload small.
+async function setRuleLabel(id, label) {
+  const rules = await getRules();
+  const i = rules.findIndex((r) => r.id === Number(id));
+  if (i === -1) throw new Error("Rule not found: " + id);
+
+  if (label) rules[i].label = String(label);
+  else delete rules[i].label;
+  await setRules(rules);
+}
+
 async function toggleRule(id, enabled) {
   const rules = await getRules();
   const i = rules.findIndex((r) => r.id === Number(id));
@@ -214,6 +225,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         }
         case "TOGGLE_RULE": {
           await toggleRule(msg.id, msg.enabled);
+          sendResponse({ ok: true });
+          break;
+        }
+        case "SET_LABEL": {
+          await setRuleLabel(msg.id, msg.label);
           sendResponse({ ok: true });
           break;
         }

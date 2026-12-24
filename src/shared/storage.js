@@ -296,6 +296,10 @@ export async function msgDeleteGroup(id) {
   return chrome.runtime.sendMessage({ type: "DELETE_GROUP", id });
 }
 
+export async function msgSetLabel(id, label) {
+  return chrome.runtime.sendMessage({ type: "SET_LABEL", id, label });
+}
+
 export async function msgMoveRule(ruleId, groupId) {
   return chrome.runtime.sendMessage({ type: "MOVE_RULE", ruleId, groupId });
 }

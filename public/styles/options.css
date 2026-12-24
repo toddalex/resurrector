@@ -481,21 +481,36 @@ button:active {
 
 /* === Rule Item === */
 
+/* Label colors: each tile reads its palette from these variables (see "Label palette" below) */
 .rule-item {
+  --t-bg: #f8fafc;
+  --t-bg-hover: #ffffff;
+  --t-border: var(--border);
+  --t-border-hover: var(--border-strong);
+  --t-ink: var(--fg);
+  --t-muted: var(--muted);
+  --t-field-bg: #ffffff;
+  --t-field-border: var(--border);
+  --t-chip-bg: #e5e7eb;
+  --t-btn-border: var(--border);
+  --t-btn-hover: var(--bg);
+  --t-accent: var(--success);
+
   display: grid;
   grid-template-columns: auto auto auto 1fr auto;
   gap: 12px;
   align-items: start;
   padding: 14px;
-  background: #f8fafc;
-  border: 2px solid var(--border);
+  background: var(--t-bg);
+  border: 2px solid var(--t-border);
   border-radius: 8px;
+  color: var(--t-ink);
   transition: background 0.2s, border-color 0.2s, opacity 0.2s, box-shadow 0.2s;
 }
 
 .rule-item:hover {
-  background: white;
-  border-color: var(--border-strong);
+  background: var(--t-bg-hover);
+  border-color: var(--t-border-hover);
 }
 
 .rule-item.disabled,
@@ -508,7 +523,7 @@ button:active {
   display: flex;
   align-items: center;
   cursor: grab;
-  color: var(--muted);
+  color: var(--t-muted);
   font-size: 16px;
   padding: 2px 0;
   user-select: none;
@@ -518,7 +533,7 @@ button:active {
 }
 
 .drag-handle:hover {
-  color: var(--fg);
+  color: var(--t-ink);
 }
 
 .drag-handle:active {
@@ -536,30 +551,31 @@ button:active {
   box-shadow: 0 0 0 2px var(--ring);
 }
 
-/* Collapse caret */
+/* Collapse caret — bigger, ink-colored, and highlighted with the tile's own palette */
 .collapse-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--muted);
-  font-size: 14px;
+  color: var(--t-ink);
+  font-size: 18px;
   line-height: 1;
   cursor: pointer;
-  border-radius: 4px;
-  transition: color 0.15s, transform 0.15s;
+  border-radius: 6px;
+  transition: background 0.15s, transform 0.15s;
 }
 
 .collapse-btn:hover {
-  color: var(--fg);
+  background: var(--t-btn-hover);
 }
 
 .collapse-btn:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--t-ink);
+  outline-offset: 1px;
 }
 
 .rule-item.collapsed .collapse-btn {
@@ -574,8 +590,9 @@ button:active {
 .rule-toggle input[type="checkbox"] {
   width: 20px;
   height: 20px;
+  margin: 0; /* same in both states, so expanding never nudges the checkbox or name sideways */
   cursor: pointer;
-  accent-color: var(--success);
+  accent-color: var(--t-accent);
 }
 
 .rule-info {
@@ -585,7 +602,7 @@ button:active {
 .rule-name {
   font-weight: 600;
   font-size: 14px;
-  color: var(--fg);
+  color: var(--t-ink);
   margin-bottom: 6px;
 }
 
@@ -604,19 +621,19 @@ button:active {
 }
 
 .url-label {
-  color: var(--muted);
+  color: var(--t-muted);
   font-weight: 500;
   min-width: 35px;
 }
 
 .rule-url code {
-  background: white;
+  background: var(--t-field-bg);
   padding: 4px 8px;
   border-radius: 4px;
   font-family: 'SF Mono', Monaco, Consolas, monospace;
   font-size: 11px;
-  color: var(--primary);
-  border: 1px solid var(--border);
+  color: var(--t-ink);
+  border: 1px solid var(--t-field-border);
   display: block;
   flex: 1;
   min-width: 0;
@@ -633,8 +650,8 @@ button:active {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  background: #e5e7eb;
-  color: #1f2937;
+  background: var(--t-chip-bg);
+  color: var(--t-ink);
 }
 
 .rule-group-badge {
@@ -644,12 +661,13 @@ button:active {
   border-radius: 999px;
   font-size: 10px;
   font-weight: 500;
-  border: 1px solid var(--border);
-  color: var(--muted);
+  border: 1px solid var(--t-field-border);
+  color: var(--t-muted);
 }
 
 .rule-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 
@@ -657,19 +675,147 @@ button:active {
   padding: 6px 10px;
   font-size: 14px;
   background: transparent;
-  border: 1px solid var(--border);
+  border: 1px solid var(--t-btn-border);
+  color: var(--t-ink);
 }
 
 .rule-actions button:hover {
-  background: var(--bg);
+  background: var(--t-btn-hover);
+  border-color: var(--t-btn-border);
 }
 
-.edit-btn:hover {
-  border-color: var(--warning);
+/* Label picker: a "Label" button; its palette of color dots slides out to the left */
+.rule-actions .label-btn {
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
-.delete-btn:hover {
-  border-color: var(--danger);
+/* "Label" (tag icon) swaps to "Done" (check) while the palette is open; both
+   faces share one grid cell so the button never changes width */
+.rule-actions .label-btn {
+  display: inline-grid;
+}
+
+.label-face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: opacity 0.2s ease;
+}
+
+.label-face svg {
+  flex-shrink: 0;
+}
+
+.label-face-open,
+.rule-item.label-open .label-face-closed {
+  opacity: 0;
+}
+
+.rule-item.label-open .label-face-open {
+  opacity: 1;
+}
+
+.label-swatches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  max-width: 0;
+  margin-right: -6px; /* cancels the row gap while closed so it takes no room */
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 0.32s cubic-bezier(0.4, 0, 0.2, 1), margin-right 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
+}
+
+.rule-item.label-open .label-swatches {
+  max-width: 220px;
+  margin-right: 0;
+  opacity: 1;
+}
+
+.rule-actions .label-swatch {
+  flex-shrink: 0;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  transition: transform 0.15s;
+}
+
+.rule-actions .label-swatch:hover {
+  background: transparent;
+  transform: scale(1.15);
+}
+
+.rule-actions .label-swatch[aria-checked="true"] {
+  box-shadow: 0 0 0 1.5px var(--t-ink);
+}
+
+.rule-actions .label-swatch:focus-visible {
+  outline: 1.5px solid var(--t-ink);
+  outline-offset: 1px;
+}
+
+/* A dot with its own data-label picks up that palette's fill; the ring is a darker shade of the
+   fill so a dot matching its own tile stays visible. The default dot needs explicit colors. */
+.label-swatch .label-dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--t-bg);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #000 24%, var(--t-bg));
+}
+
+.label-swatch .label-dot:not([data-label]) {
+  --t-bg: #f8fafc;
+}
+
+.rule-item.collapsed .label-swatches {
+  display: none;
+}
+
+/* Folded away rather than display:none, so the slide can shrink it out (and back in) */
+.rule-item.collapsed .rule-actions .label-btn {
+  width: 0;
+  padding: 0;
+  border-width: 0;
+  margin-right: -6px; /* cancels the row gap it would otherwise still take */
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Transitions off while the slide measures start/end layouts */
+.rule-item.measuring,
+.rule-item.measuring * {
+  transition: none !important;
+}
+
+/* While a tile slides open/closed, clip the overflow and pin its rows to the top, content-sized
+   (the grid would otherwise stretch them to the animating height and the content would drift).
+   Each part is carried to its resting spot by a translateY (see toggleCollapsed), so switching
+   back to the resting alignment when the slide ends changes nothing on screen. */
+.rule-item.animating,
+.rule-item.collapsed.animating {
+  overflow: hidden;
+  align-content: start;
+  align-items: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .label-swatches,
+  .label-face {
+    transition: none;
+  }
 }
 
 /* Collapsed: one line — checkbox, name, type pill, edit/delete */
@@ -688,10 +834,6 @@ button:active {
 
 .rule-item.collapsed .drag-handle {
   padding: 0;
-}
-
-.rule-item.collapsed .rule-toggle input[type="checkbox"] {
-  margin: 0;
 }
 
 .rule-item.collapsed .rule-actions button {
@@ -722,6 +864,29 @@ button:active {
 .rule-item.collapsed .rule-type-badge {
   margin-top: 0;
   flex-shrink: 0;
+}
+
+/* === Label palette ===
+   Each label sets a fill, an outline, and an ink that stays readable on that fill
+   (all ink/fill pairs are >= 4.5:1); fields, chips, muted text and buttons derive from them. */
+
+[data-label="blue"]  { --t-bg: #9db4c9; --t-border: #7690aa; --t-ink: #14222f; --t-tint: #fff; --t-tint-amt: 55%; --t-chip-mix: var(--t-ink); --t-chip-amt: 15%; }
+[data-label="sage"]  { --t-bg: #afc2a3; --t-border: #86a077; --t-ink: #18261a; --t-tint: #fff; --t-tint-amt: 55%; --t-chip-mix: var(--t-ink); --t-chip-amt: 15%; }
+[data-label="oat"]   { --t-bg: #e8dcc6; --t-border: #c9b793; --t-ink: #33291a; --t-tint: #fff; --t-tint-amt: 60%; --t-chip-mix: var(--t-ink); --t-chip-amt: 12%; }
+[data-label="clay"]  { --t-bg: #a9503a; --t-border: #86382a; --t-ink: #ffffff; --t-tint: #000; --t-tint-amt: 18%; --t-chip-mix: #000; --t-chip-amt: 22%; }
+[data-label="rose"]  { --t-bg: #ddaaa9; --t-border: #c58583; --t-ink: #3a1b1e; --t-tint: #fff; --t-tint-amt: 55%; --t-chip-mix: var(--t-ink); --t-chip-amt: 14%; }
+[data-label="taupe"] { --t-bg: #76665b; --t-border: #594b42; --t-ink: #ffffff; --t-tint: #000; --t-tint-amt: 18%; --t-chip-mix: #000; --t-chip-amt: 22%; }
+
+.rule-item[data-label] {
+  --t-bg-hover: color-mix(in srgb, var(--t-tint) 10%, var(--t-bg));
+  --t-border-hover: color-mix(in srgb, var(--t-ink) 45%, var(--t-bg));
+  --t-muted: color-mix(in srgb, var(--t-ink) 88%, var(--t-bg));
+  --t-field-bg: color-mix(in srgb, var(--t-tint) var(--t-tint-amt), var(--t-bg));
+  --t-field-border: color-mix(in srgb, var(--t-ink) 28%, var(--t-bg));
+  --t-chip-bg: color-mix(in srgb, var(--t-chip-mix) var(--t-chip-amt), var(--t-bg));
+  --t-btn-border: color-mix(in srgb, var(--t-ink) 38%, var(--t-bg));
+  --t-btn-hover: color-mix(in srgb, var(--t-ink) 12%, var(--t-bg));
+  --t-accent: var(--t-ink);
 }
 
 /* === Responsive === */
