@@ -144,7 +144,6 @@ const RE2_UNSUPPORTED = [
   { pattern: /\(\?<=/, label: "positive lookbehind (?<=...)" },
   { pattern: /\(\?<!/, label: "negative lookbehind (?<!...)" },
   { pattern: /\(\?P</, label: "named capture group (?P<...>)" },
-  { pattern: /\\[bB]/, label: "word boundary (\\b, \\B)" },
 ];
 
 export function checkRe2Compatibility(pattern) {
@@ -179,7 +178,7 @@ export function validateRule(rule) {
     if (re2Issues.length > 0) {
       errors.push(
         "Unsupported RE2 syntax: " + re2Issues.join(", ") +
-        ". Chrome uses RE2 which does not support lookaheads, lookbehinds, or word boundaries"
+        ". Chrome uses RE2 which does not support lookaheads or lookbehinds"
       );
     }
   } else {

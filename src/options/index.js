@@ -999,7 +999,7 @@ function buildRuleFromInput({ name, from, to, isRegex }) {
         error:
           "Your regex uses features not supported by Chrome's RE2 engine:\n\n" +
           re2Issues.map((i) => "  - " + i).join("\n") +
-          "\n\nChrome does not support lookaheads, lookbehinds, or word boundaries.\n" +
+          "\n\nChrome does not support lookaheads or lookbehinds.\n" +
           "Tip: Use the Golang flavor on regex101.com for RE2-compatible testing.",
       };
     }
