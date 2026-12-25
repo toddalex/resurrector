@@ -175,11 +175,13 @@ h1 {
 }
 
 /* Both views live in here. While one slides sideways it must not widen the page: Chrome sizes the
-   popup to fit its content, so any overflow made the whole popup jump. The small margin keeps
-   the cards' shadows from being clipped. */
+   popup to fit its content, so any overflow made the whole popup jump. The wrapper extends 10px
+   past the content on each side (padding cancelled by the negative margin) so the clip edge
+   sits outside the cards and their shadows are not cut off. */
 .views {
+  margin: 0 -10px;
+  padding: 0 10px;
   overflow-x: clip;
-  overflow-clip-margin: 10px;
 }
 
 /* Settings view (replaces the rules; slides in from the right) */
@@ -303,6 +305,8 @@ h2 {
 
 main {
   width: 100%;
+  /* The page scrolls as a whole, so the body's own bottom padding doesn't count; this is the space under the last rule */
+  padding-bottom: 14px;
 }
 
 /* === Add Rule Panel === */
