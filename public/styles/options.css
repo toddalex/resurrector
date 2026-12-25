@@ -853,14 +853,15 @@ button:active {
   white-space: nowrap;
 }
 
-/* "Label" (tag icon) swaps to "Done" (check) while the palette is open; both
-   faces share one grid cell so the button never changes width */
+/* Tag icon swaps to a check while the palette is open; both faces share one grid
+   cell so the button never changes size */
 .rule-actions .label-btn {
   display: inline-grid;
 }
 
 .label-face {
   grid-area: 1 / 1;
+  min-height: 16.5px; /* same height as the Edit/Delete text buttons */
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -294,7 +294,7 @@ function createRuleElement(rule) {
       <div class="label-swatches" role="radiogroup" aria-label="Label color"${labelOpen ? "" : " inert"}>
         ${LABELS.map((l) => `<button type="button" class="label-swatch" role="radio" aria-checked="${l.key === label.key}" aria-label="${l.name}" title="${l.name}" data-value="${l.key}"><span class="label-dot"${l.key ? ` data-label="${l.key}"` : ""}></span></button>`).join("")}
       </div>
-      <button type="button" class="label-btn" data-rule-id="${rule.id}"${collapsed ? " inert" : ""} aria-expanded="${labelOpen}" title="Label: ${label.name}"><span class="label-face label-face-closed">${TAG_ICON}Label</span><span class="label-face label-face-open" aria-hidden="true">${CHECK_ICON}Done</span></button>
+      <button type="button" class="label-btn" data-rule-id="${rule.id}"${collapsed ? " inert" : ""} aria-expanded="${labelOpen}" title="Label: ${label.name}" aria-label="Label color"><span class="label-face label-face-closed">${TAG_ICON}</span><span class="label-face label-face-open" aria-hidden="true">${CHECK_ICON}</span></button>
       <button class="edit-btn" data-rule-id="${rule.id}" title="Edit">Edit</button>
       <button class="delete-btn" data-rule-id="${rule.id}" title="Delete">Delete</button>
     </div>
@@ -544,8 +544,8 @@ const LABEL_IDLE_MS = 10000;
 let openLabelRuleId = null;
 let labelIdleTimer = null;
 
-const TAG_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg>`;
-const CHECK_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+const TAG_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg>`;
+const CHECK_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
 const labelItem = (ruleId) => rulesListEl.querySelector(`.rule-item[data-rule-id="${ruleId}"]`);
 
