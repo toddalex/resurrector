@@ -2,6 +2,37 @@
 
 All notable changes to Resurrector (Redirector) will be documented in this file.
 
+## [2.0.0] - 2026-12-24
+
+### Changed
+- **New name** — Listed on the Chrome Web Store as **Resurrector: URL Redirector**; everywhere else it is simply **Resurrector**
+- **New logo** — The R now has a blocky square-ring halo and is recolored in the new brand slate (`#1f2937`, the same color as the primary buttons). The toolbar icon sits on a light circular backdrop so it stays readable on dark browser themes
+- **Rules are edited in place** — see below; the top form is now just for adding rules
+
+### Added
+- **Collapsible rules** — Each rule has a caret that collapses it to a single line showing the checkbox, rule name, Wildcard/Regex pill, and Edit/Delete buttons. Collapsed rules can still be toggled, edited, deleted, and dragged. Which rules are collapsed is remembered per device
+- **Label colors** — Tag any rule with a brand-style color (dusty blue, sage, oat, terracotta, dusty rose, warm taupe) from an icon-only tag button that slides a palette open beside it; the whole tile takes the color and its text and outlines adjust so contents stay readable. The palette closes after 10 seconds of inactivity. Labels are saved with the rule and included in import/export
+- **Smoother motion** — Collapsing and expanding rules now slides smoothly, with Edit/Delete resizing and gliding into place
+- **Edit in place** — Edit now opens right inside the rule's tile instead of scrolling up to the Add Rule form. Edit turns into **Save changes** (with **Cancel**), validation errors show inside the tile, Enter saves and Escape cancels, and you can edit several rules at once. The top form is now just for adding rules. Editing a collapsed rule slides it open
+- **Compact, minimizable Add Rule panel** — The Add Rule form is about half its old height: From and To each get a full-width row, and Name, Regex and Add rule share the last row. Click the header to minimize it to a slim dark bar; the state is remembered
+- **Settings** — A gear between the master toggle and the close button switches to a Settings view (Back or Escape returns to your rules):
+  - **Open in a tab** — open Resurrector as a full browser tab instead of the toolbar popup
+  - **Show redirect alerts** — when one of your rules redirects a page or request, a small notice (rule name plus a green check) appears in the top-right corner of the page for 5 seconds, then fades. Several redirects stack in one list, and the rest move up as each one fades. Off by default
+  - A link to leave a review on the Chrome Web Store, plus links to the developer and Cats Lock
+- **New permissions** — `webRequest` (to notice when a rule redirects; it only observes) and `scripting` (to show the alert in the page). Neither adds a new install warning, since Resurrector already has access to all sites
+
+## [1.3.0] - 2026-11-21
+
+### Added
+- **Tabs** — Organize rules into tabs shown above the rule list (All, plus your own). Create with **+**, rename by double-clicking or from the **⋯** menu, and delete (rules move back to All). Drag a rule onto a tab to move it; new rules go into the tab you are viewing. Tabs sync across devices and the last-viewed tab is remembered per device
+- **Per-tab on/off switch** — Turn every rule in a tab on or off at once without changing each rule's own setting
+- **Tabs in import/export** — Exports include each rule's tab name (older versions ignore it); importing recreates or reuses tabs by name, and Redirector imports land in an "Imported from Redirector" tab
+
+### Fixed
+- **Redirector import: capture groups** — Redirector `$1`–`$9` references are converted to Chrome's `\1`–`\9`. Wildcard rules whose redirect URL uses captures (e.g. `https://demo.url.com*` → `https://beta.demo.url.com$1`) are imported as anchored regex rules so the captured text is carried over instead of appearing as a literal `$1`
+- **Redirector import: whole-URL replacement** — Imported regex rules are wrapped to match the full URL, matching Redirector's behavior of replacing the entire URL rather than only the matched portion
+- **Redirector import: resource types** — Each rule's `appliesTo` list is now kept (`imageset` maps to `image`; `history` is dropped because Chrome has no equivalent)
+
 ## [1.2.1] - 2026-04-20
 
 ### Added

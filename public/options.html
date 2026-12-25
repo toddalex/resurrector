@@ -2,11 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Resurrector (Redirector)</title>
+    <title>Resurrector</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="styles/options.css" />
   </head>
-  <body>
+  <body class="booting">
     <header>
       <div class="header-title">
         <img src="icons/resurrector_master_128.png" alt="Resurrector" class="header-icon">
@@ -16,59 +16,68 @@
           <input type="checkbox" id="master-toggle" checked>
           <span class="toggle-slider"></span>
         </label>
+        <button id="settings-btn" class="icon-button" title="Settings" aria-label="Settings" aria-pressed="false" aria-controls="view-settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
         <button id="close-btn" class="close-button" title="Close">✕</button>
       </div>
     </header>
 
-    <main>
-      <!-- Add Rule Form -->
-      <section class="add-rule-panel">
-        <h2 id="form-title">Add New Rule</h2>
-        
-        <form id="rule-form">
-          <input type="hidden" id="edit-rule-id" value="">
-          
-          <div class="form-group">
-            <label for="rule-name">Name</label>
-            <input type="text" id="rule-name" placeholder="e.g., Redirect old API" required />
-          </div>
+    <div class="views" id="views">
+    <main id="view-main">
+      <!-- Add Rule Form (minimizes to a slim bar) -->
+      <section class="add-rule-panel" id="add-rule-panel">
+        <h2 class="ar-heading">
+          <button type="button" class="ar-head" id="add-rule-toggle" aria-expanded="true" aria-controls="add-rule-body">
+            <span class="ar-plus" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 2v8M2 6h8"/></svg>
+            </span>
+            <span id="form-title">Add new rule</span>
+            <span class="ar-help" id="add-rule-help">Use * as a wildcard, or switch on Regex</span>
+            <span class="ar-chev" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+            </span>
+          </button>
+        </h2>
 
-          <div class="form-row">
-            <div class="form-group flex-1">
-              <label for="rule-from">From URL</label>
-              <input type="text" id="rule-from" placeholder="e.g., https://old.example.com/*" required />
-              <p class="hint">Use * as wildcard or enable regex mode</p>
-            </div>
-            
-            <div class="form-group flex-1">
-              <label for="rule-to">To URL</label>
-              <input type="text" id="rule-to" placeholder="e.g., https://new.example.com/" required />
-              <p class="hint">Destination URL (use \1, \2 for regex groups)</p>
-            </div>
+        <div class="ar-body" id="add-rule-body">
+          <div>
+            <form id="rule-form" class="ar-form">
+              <div class="ar-row">
+                <label for="rule-from">From</label>
+                <input type="text" id="rule-from" class="mono" placeholder="e.g., https://old.example.com/*" required spellcheck="false" autocomplete="off" />
+              </div>
+              <div class="ar-row">
+                <label for="rule-to">To</label>
+                <input type="text" id="rule-to" class="mono" placeholder="e.g., https://new.example.com/" required spellcheck="false" autocomplete="off" />
+              </div>
+              <div class="ar-row">
+                <label for="rule-name">Name</label>
+                <div class="ar-name-line">
+                  <input type="text" id="rule-name" placeholder="e.g., Redirect old API" required autocomplete="off" />
+                  <label class="ar-regex" title="Match the From URL with a regular expression (RE2 syntax)">
+                    <input type="checkbox" id="rule-regex" />
+                    Regex
+                  </label>
+                  <button type="submit" class="primary ar-add" id="save-btn">Add rule</button>
+                </div>
+              </div>
+            </form>
           </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label>
-                <input type="checkbox" id="rule-regex" />
-                Use Regular Expression
-              </label>
-              <p class="hint">Enable regex pattern matching (RE2 syntax)</p>
-            </div>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" class="primary" id="save-btn">Add Rule</button>
-            <button type="button" id="cancel-btn" style="display: none;">Cancel</button>
-          </div>
-        </form>
+        </div>
       </section>
 
       <!-- Rules List -->
       <section class="rules-section">
         <div class="rules-header">
-          <h2>Redirect Rules</h2>
+          <div id="group-tabs" class="group-tabs" role="tablist" aria-label="Rule tabs">
+            <h2>Redirect Rules</h2>
+          </div>
           <div class="rules-actions">
+            <label class="toggle-switch small" id="group-toggle-wrap" title="Turn every rule in this tab on or off" hidden>
+              <input type="checkbox" id="group-toggle" aria-label="Rules in this tab enabled">
+              <span class="toggle-slider"></span>
+            </label>
             <button id="export-btn" title="Export rules as JSON">Export</button>
             <button id="import-btn" title="Import rules from JSON">Import</button>
           </div>
@@ -81,6 +90,50 @@
         </div>
       </section>
     </main>
+
+    <!-- Settings: a full view that replaces the rules (the gear toggles between the two) -->
+    <section class="settings-view" id="view-settings" aria-labelledby="settings-title" hidden>
+      <div class="settings-top">
+        <button type="button" class="back-btn" id="settings-back">
+          <svg width="16" height="16" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>
+          Rules
+        </button>
+        <h2 id="settings-title">Settings</h2>
+      </div>
+
+      <div class="settings-card">
+        <div class="setting-row">
+          <div class="setting-text">
+            <div class="setting-title">Open in a tab</div>
+            <div class="setting-sub">Open as a browser tab instead of a Chrome extension popup</div>
+          </div>
+          <label class="toggle-switch small">
+            <input type="checkbox" id="setting-open-tab" aria-label="Open in a tab">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-text">
+            <div class="setting-title">Show redirect alerts</div>
+            <div class="setting-sub">Briefly show the rule name in the corner of the page when it redirects</div>
+          </div>
+          <label class="toggle-switch small">
+            <input type="checkbox" id="setting-alerts" aria-label="Show redirect alerts">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <h2 class="settings-heading" id="about-title">About</h2>
+      <div class="settings-card" aria-labelledby="about-title">
+        <p class="setting-blurb">Built with care and adoration for the original <a id="original-link" target="_blank" rel="noopener">Redirector</a> by Einar Egilsson. If you are enjoying Resurrector, please <a id="rate-link" target="_blank" rel="noopener">leave us a review</a>. For feedback, <a id="feedback-link" target="_blank" rel="noopener">open an issue on GitHub</a>.</p>
+      </div>
+
+      <footer class="settings-foot">
+        Co-working with a cat? Try <a id="catslock-link" target="_blank" rel="noopener">Cats Lock</a> for macOS. <a id="developer-link" target="_blank" rel="noopener">Learn more about the developer</a>
+      </footer>
+    </section>
+    </div>
 
     <!-- Hidden file input for import -->
     <input type="file" id="import-file" accept=".json" style="display: none;" />
