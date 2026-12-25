@@ -24,6 +24,8 @@ import {
   checkRe2Compatibility,
 } from "../shared/storage.js";
 import { convertRedirectorFormat } from "../shared/redirector.js";
+import { getSettings, setSetting } from "../shared/settings.js";
+import { REVIEW_URL, ORIGINAL_REDIRECTOR_URL, DEVELOPER_URL, CATS_LOCK_URL, FEEDBACK_URL } from "../shared/links.js";
 
 // DOM Elements
 const masterToggle = document.getElementById("master-toggle");
@@ -82,6 +84,9 @@ async function init() {
   await loadEnabled();
   await loadRules();
   attachEventListeners();
+  await initSettings();
+  // Everything is in its saved state; only now allow switches and tiles to animate
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("booting")));
 
   // Auto-refresh rule list when rules sync from another device
   chrome.storage.onChanged.addListener((changes, areaName) => {
@@ -1118,6 +1123,7 @@ function attachEventListeners() {
   // Close button
   closeBtn.addEventListener("click", () => window.close());
 
+
   // Master toggle
   masterToggle.addEventListener("change", async (e) => {
     const enabled = e.target.checked;
@@ -1227,6 +1233,66 @@ function attachEventListeners() {
   // Drag-and-drop reordering
   initDragAndDrop();
   initTabs();
+}
+
+// === Settings (gear) ===
+
+const mainView = () => document.getElementById("view-main");
+const settingsView = () => document.getElementById("view-settings");
+let settingsAnimating = false;
+
+/** Swap between the rules and Settings: the old view slides out, the new one slides in from the side. */
+async function showSettings(open) {
+  const from = open ? mainView() : settingsView();
+  const to = open ? settingsView() : mainView();
+  if (settingsAnimating || from.hidden) return; // busy, or already showing that view
+  settingsAnimating = true;
+  const btn = document.getElementById("settings-btn");
+  btn.setAttribute("aria-pressed", String(open));
+  const dir = open ? 1 : -1;
+  const motion = !prefersReducedMotion();
+  if (motion) {
+    await from.animate(
+      [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-24 * dir}px)` }],
+      { duration: 140, easing: "ease-in" }
+    ).finished;
+  }
+  from.hidden = true;
+  to.hidden = false;
+  window.scrollTo(0, 0);
+  document.body.scrollTop = 0;
+  if (motion) {
+    to.animate(
+      [{ opacity: 0, transform: `translateX(${24 * dir}px)` }, { opacity: 1, transform: "none" }],
+      { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+    );
+  }
+  (open ? document.getElementById("settings-back") : btn).focus({ preventScroll: true });
+  settingsAnimating = false;
+}
+
+async function initSettings() {
+  const openTab = document.getElementById("setting-open-tab");
+  const alerts = document.getElementById("setting-alerts");
+
+  const settings = await getSettings();
+  openTab.checked = settings.openInTab;
+  alerts.checked = settings.showRedirectAlerts;
+  openTab.addEventListener("change", () => setSetting("openInTab", openTab.checked));
+  alerts.addEventListener("change", () => setSetting("showRedirectAlerts", alerts.checked));
+
+  document.getElementById("rate-link").href = REVIEW_URL;
+  document.getElementById("original-link").href = ORIGINAL_REDIRECTOR_URL;
+  document.getElementById("developer-link").href = DEVELOPER_URL;
+  document.getElementById("catslock-link").href = CATS_LOCK_URL;
+  document.getElementById("feedback-link").href = FEEDBACK_URL;
+
+  // The gear toggles between the rules and Settings; Back and Escape return to the rules
+  document.getElementById("settings-btn").addEventListener("click", () => showSettings(settingsView().hidden));
+  document.getElementById("settings-back").addEventListener("click", () => showSettings(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !settingsView().hidden) showSettings(false);
+  });
 }
 
 // === Drag & Drop ===

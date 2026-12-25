@@ -35,6 +35,24 @@ body {
   width: 100%;
   height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
+  /* Keep the page the same width whether or not a scrollbar is showing, so switching
+     between the rules and Settings never nudges the header sideways */
+  scrollbar-gutter: stable;
+}
+
+/* While the saved state loads, switches must not visibly slide into place (and the master
+   switch stays hidden for that instant instead of flashing "on") */
+.booting,
+.booting *,
+.booting *::before,
+.booting *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+.booting #master-toggle + .toggle-slider {
+  visibility: hidden;
 }
 
 header {
@@ -129,6 +147,151 @@ h1 {
 .close-button:hover {
   background: var(--border);
   color: var(--fg);
+}
+
+/* Settings gear + panel */
+.icon-button {
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.icon-button:hover,
+.icon-button[aria-pressed="true"] {
+  background: var(--border);
+  color: var(--fg);
+}
+
+.icon-button svg {
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.icon-button[aria-pressed="true"] svg {
+  transform: rotate(60deg);
+}
+
+/* Both views live in here. While one slides sideways it must not widen the page: Chrome sizes the
+   popup to fit its content, so any overflow made the whole popup jump. The small margin keeps
+   the cards' shadows from being clipped. */
+.views {
+  overflow-x: clip;
+  overflow-clip-margin: 10px;
+}
+
+/* Settings view (replaces the rules; slides in from the right) */
+.settings-view[hidden],
+#view-main[hidden] {
+  display: none;
+}
+
+.settings-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.settings-top h2 {
+  margin: 0;
+}
+
+/* "About" matches the "Settings" title */
+.settings-heading {
+  margin: 22px 0 12px;
+}
+
+.back-btn {
+  padding: 6px 12px 6px 8px;
+  gap: 4px;
+  border-width: 1.5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-card {
+  margin-bottom: 14px;
+  padding: 14px 20px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.settings-card .setting-row + .setting-row {
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+  padding-top: 12px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 6px 0;
+}
+
+.setting-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.setting-sub {
+  margin-top: 1px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.setting-blurb {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg);
+}
+
+.setting-blurb a {
+  font-weight: 600;
+  color: var(--fg);
+  text-underline-offset: 2px;
+}
+
+.settings-foot {
+  padding: 2px 4px 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.settings-foot a {
+  color: var(--fg);
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-button svg {
+    transition: none;
+  }
+}
+
+/* Opened as a full browser tab: a centered column instead of the fixed popup size */
+@media (min-width: 761px) {
+  html {
+    width: auto;
+    height: auto;
+  }
+
+  body {
+    max-width: 780px;
+    height: auto;
+    margin: 0 auto;
+    overflow: visible;
+  }
 }
 
 h2 {

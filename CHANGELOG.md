@@ -15,6 +15,11 @@ All notable changes to Resurrector (Redirector) will be documented in this file.
 - **Smoother motion** — Collapsing and expanding rules now slides smoothly, with Edit/Delete resizing and gliding into place
 - **Edit in place** — Edit now opens right inside the rule's tile instead of scrolling up to the Add Rule form. Edit turns into **Save changes** (with **Cancel**), validation errors show inside the tile, Enter saves and Escape cancels, and you can edit several rules at once. The top form is now just for adding rules. Editing a collapsed rule slides it open
 - **Compact, minimizable Add Rule panel** — The Add Rule form is about half its old height: From and To each get a full-width row, and Name, Regex and Add rule share the last row. Click the header to minimize it to a slim dark bar; the state is remembered
+- **Settings** — A gear between the master toggle and the close button switches to a Settings view (Back or Escape returns to your rules):
+  - **Open in a tab** — open Resurrector as a full browser tab instead of the toolbar popup
+  - **Show redirect alerts** — when one of your rules redirects a page or request, a small notice (rule name plus a green check) appears in the top-right corner of the page for 5 seconds, then fades. Several redirects stack in one list, and the rest move up as each one fades. Off by default
+  - A link to leave a review on the Chrome Web Store, plus links to the developer and Cats Lock
+- **New permissions** — `webRequest` (to notice when a rule redirects; it only observes) and `scripting` (to show the alert in the page). Neither adds a new install warning, since Resurrector already has access to all sites
 
 ## [1.3.0] - 2026-11-21
 

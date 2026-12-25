@@ -16,6 +16,8 @@ import {
   validateRule,
   migrateLocalToSync,
 } from "../shared/storage.js";
+import { SETTINGS_KEY, getSettings } from "../shared/settings.js";
+import { initRedirectAlerts } from "./alerts.js";
 
 // ---- CRUD Operations ----
 
@@ -176,6 +178,34 @@ async function updateIcon(enabled) {
     await chrome.action.setBadgeBackgroundColor({ color: "#6b7280" });
   }
 }
+
+// ---- Toolbar button: popup, or a full browser tab ----
+
+const PAGE_PATH = "public/options.html";
+
+/** With "Open in a tab" on there is no popup; clicking the toolbar icon opens (or focuses) the tab instead. */
+async function applyActionMode() {
+  const { openInTab } = await getSettings();
+  await chrome.action.setPopup({ popup: openInTab ? "" : PAGE_PATH });
+}
+
+chrome.action.onClicked.addListener(async () => {
+  const url = chrome.runtime.getURL(PAGE_PATH);
+  const [existing] = await chrome.tabs.query({ url });
+  if (existing) {
+    await chrome.tabs.update(existing.id, { active: true });
+    await chrome.windows.update(existing.windowId, { focused: true });
+  } else {
+    await chrome.tabs.create({ url });
+  }
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && changes[SETTINGS_KEY]) applyActionMode();
+});
+
+initRedirectAlerts();
+applyActionMode(); // the popup setting does not persist across service worker restarts
 
 // ---- Lifecycle ----
 

@@ -6,7 +6,9 @@
   "permissions": [
     "declarativeNetRequest",
     "declarativeNetRequestWithHostAccess",
-    "storage"
+    "storage",
+    "webRequest",
+    "scripting"
   ],
   "host_permissions": ["<all_urls>"],
   "icons": {
