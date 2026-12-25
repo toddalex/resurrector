@@ -2,6 +2,11 @@
 
 All notable changes to Resurrector (Redirector) will be documented in this file.
 
+## [2.0.1] - 2026-12-25
+
+### Fixed
+- **Word boundaries (`\b`, `\B`) are allowed in regex rules** — They were wrongly rejected as unsupported, but Chrome's RE2 engine supports them. Lookaheads and lookbehinds still aren't supported, and the error message no longer lists word boundaries
+
 ## [2.0.0] - 2026-12-24
 
 ### Changed

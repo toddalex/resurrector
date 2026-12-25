@@ -117,7 +117,7 @@ Enable **Use Regular Expression** for pattern matching with capture groups.
 
 ## Regex Pattern Reference
 
-Chrome uses the **RE2** regex engine, which does **not** support lookaheads, lookbehinds, or word boundaries. Use the **Golang** flavor on [regex101.com](https://regex101.com/) for compatible testing.
+Chrome uses the **RE2** regex engine, which does **not** support lookaheads or lookbehinds (word boundaries like `\b` are fine). Use the **Golang** flavor on [regex101.com](https://regex101.com/) for compatible testing.
 
 | Pattern | Meaning | Example |
 |---------|---------|---------|
@@ -338,7 +338,7 @@ If you're coming from the original Redirector extension:
 ### Regex not working?
 
 - Chrome uses **RE2**, not JavaScript/PCRE regex
-- Lookaheads (`(?=...)`, `(?!...)`), lookbehinds, and word boundaries are **not supported**
+- Lookaheads (`(?=...)`, `(?!...)`) and lookbehinds are **not supported**
 - The extension will alert you if you try to save an unsupported pattern
 
 ### Redirect alerts not showing?
