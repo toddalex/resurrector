@@ -1,7 +1,7 @@
-# Resurrector: Redirector Reincarnated
+# Resurrector
 
 <p align="center">
-  <img src="public/icons/resurrector_master_128.png" alt="Resurrector: Redirector Reincarnated" width="128">
+  <img src="public/icons/resurrector_master_128.png" alt="Resurrector" width="128">
 </p>
 
 <p align="center">
