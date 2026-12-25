@@ -1,7 +1,7 @@
-# Resurrector (Redirector)
+# Resurrector: Redirector Reincarnated
 
 <p align="center">
-  <img src="public/icons/resurrector_master_128.png" alt="Resurrector (Redirector)" width="128">
+  <img src="public/icons/resurrector_master_128.png" alt="Resurrector: Redirector Reincarnated" width="128">
 </p>
 
 <p align="center">
@@ -55,8 +55,8 @@ Click the Resurrector icon in your Chrome toolbar to open the popup.
 |---------|-------------|
 | **Header Icon** | Resurrector logo |
 | **Master Toggle** | Enable/disable ALL redirect rules at once |
-| **Add New Rule** | Form to create a new redirect rule |
-| **Redirect Rules** | List of all your saved rules |
+| **Add New Rule** | Compact form to create a rule; click its header to minimize it to a slim bar |
+| **Redirect Rules** | Your saved rules: collapse tiles to one line, color-label them, and edit them in place with **Edit** → **Save changes** |
 | **Export/Import** | Backup or restore your rules |
 
 ---

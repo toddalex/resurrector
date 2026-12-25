@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Resurrector (Redirector)",
-  "version": "1.4.0",
+  "name": "Resurrector: Redirector Reincarnated",
+  "version": "2.0.0",
   "description": "A lightweight URL redirector with wildcard and regex support. The reincarnation of the original Redirector.",
   "permissions": [
     "declarativeNetRequest",
@@ -21,12 +21,12 @@
   },
   "action": {
     "default_popup": "public/options.html",
-    "default_title": "Resurrector (Redirector)",
+    "default_title": "Resurrector: Redirector Reincarnated",
     "default_icon": {
-      "16": "public/icons/resurrector_master_16.png",
-      "32": "public/icons/resurrector_master_32.png",
-      "48": "public/icons/resurrector_master_48.png",
-      "128": "public/icons/resurrector_master_128.png"
+      "16": "public/icons/resurrector_master_dark_16.png",
+      "32": "public/icons/resurrector_master_dark_32.png",
+      "48": "public/icons/resurrector_master_dark_48.png",
+      "128": "public/icons/resurrector_master_dark_128.png"
     }
   },
   "options_page": "public/options.html"

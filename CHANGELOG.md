@@ -2,7 +2,12 @@
 
 All notable changes to Resurrector (Redirector) will be documented in this file.
 
-## [1.4.0] - 2026-12-24
+## [2.0.0] - 2026-12-24
+
+### Changed
+- **New name** — Now **Resurrector: Redirector Reincarnated**
+- **New logo** — The R now has a blocky square-ring halo and is recolored in the new brand slate (`#1f2937`, the same color as the primary buttons). The toolbar icon sits on a light circular backdrop so it stays readable on dark browser themes
+- **Rules are edited in place** — see below; the top form is now just for adding rules
 
 ### Added
 - **Collapsible rules** — Each rule has a caret that collapses it to a single line showing the checkbox, rule name, Wildcard/Regex pill, and Edit/Delete buttons. Collapsed rules can still be toggled, edited, deleted, and dragged. Which rules are collapsed is remembered per device
