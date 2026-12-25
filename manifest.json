@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Resurrector: Redirector Reincarnated",
+  "name": "Resurrector: URL Redirector",
   "version": "2.0.0",
   "description": "A lightweight URL redirector with wildcard and regex support. The reincarnation of the original Redirector.",
   "permissions": [

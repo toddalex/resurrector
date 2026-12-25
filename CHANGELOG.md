@@ -5,7 +5,7 @@ All notable changes to Resurrector (Redirector) will be documented in this file.
 ## [2.0.0] - 2026-12-24
 
 ### Changed
-- **New name** — Listed on the Chrome Web Store as **Resurrector: Redirector Reincarnated**; everywhere else it is simply **Resurrector**
+- **New name** — Listed on the Chrome Web Store as **Resurrector: URL Redirector**; everywhere else it is simply **Resurrector**
 - **New logo** — The R now has a blocky square-ring halo and is recolored in the new brand slate (`#1f2937`, the same color as the primary buttons). The toolbar icon sits on a light circular backdrop so it stays readable on dark browser themes
 - **Rules are edited in place** — see below; the top form is now just for adding rules
 
