@@ -2,11 +2,6 @@
 
 All notable changes to Resurrector (Redirector) will be documented in this file.
 
-## [2.0.1] - 2026-12-25
-
-### Fixed
-- **Word boundaries (`\b`, `\B`) are allowed in regex rules** — They were wrongly rejected as unsupported, but Chrome's RE2 engine supports them. Lookaheads and lookbehinds still aren't supported, and the error message no longer lists word boundaries
-
 ## [2.0.0] - 2026-12-24
 
 ### Changed
@@ -25,6 +20,9 @@ All notable changes to Resurrector (Redirector) will be documented in this file.
   - **Show redirect alerts** — when one of your rules redirects a page or request, a small notice (rule name plus a green check) appears in the top-right corner of the page for 5 seconds, then fades. Several redirects stack in one list, and the rest move up as each one fades. Off by default
   - A link to leave a review on the Chrome Web Store, plus links to the developer and Cats Lock
 - **New permissions** — `webRequest` (to notice when a rule redirects; it only observes) and `scripting` (to show the alert in the page). Neither adds a new install warning, since Resurrector already has access to all sites
+
+### Fixed
+- **Word boundaries (`\b`, `\B`) are allowed in regex rules** — They were wrongly rejected as unsupported, but Chrome's RE2 engine supports them. Lookaheads and lookbehinds still aren't supported
 
 ## [1.3.0] - 2026-11-21
 
