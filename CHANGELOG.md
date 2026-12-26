@@ -23,6 +23,7 @@ All notable changes to Resurrector (Redirector) will be documented in this file.
 
 ### Fixed
 - **Word boundaries (`\b`, `\B`) are allowed in regex rules** — They were wrongly rejected as unsupported, but Chrome's RE2 engine supports them. Lookaheads and lookbehinds still aren't supported
+- **Rule tiles no longer shift when expanded** — The drag handle, caret, checkbox and name stay exactly where they are when a rule expands or collapses
 
 ## [1.3.0] - 2026-11-21
 

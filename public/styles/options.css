@@ -827,7 +827,9 @@ button:active {
   grid-template-columns: auto auto auto 1fr auto;
   gap: 12px;
   align-items: start;
-  padding: 14px;
+  /* The top row is 24px tall with 9px above it, exactly like the collapsed tile, so the handle,
+     caret, checkbox and name sit on the same line in both states and never move when expanding. */
+  padding: 9px 14px 14px;
   background: var(--t-bg);
   border: 2px solid var(--t-border);
   border-radius: 8px;
@@ -852,7 +854,8 @@ button:active {
   cursor: grab;
   color: var(--t-muted);
   font-size: 16px;
-  padding: 2px 0;
+  height: 24px;
+  padding: 0;
   user-select: none;
   line-height: 1;
   letter-spacing: 1px;
@@ -912,6 +915,7 @@ button:active {
 .rule-toggle {
   display: flex;
   align-items: center;
+  height: 24px;
 }
 
 .rule-toggle input[type="checkbox"] {
@@ -930,6 +934,7 @@ button:active {
   font-weight: 600;
   font-size: 14px;
   color: var(--t-ink);
+  line-height: 24px;
   margin-bottom: 6px;
 }
 
