@@ -13,7 +13,7 @@ import {
   getEnabled,
   setEnabled,
   rebuildDnrFromStorage,
-  validateRule,
+  validateRuleWithChrome,
   migrateLocalToSync,
 } from "../shared/storage.js";
 import { SETTINGS_KEY, getSettings } from "../shared/settings.js";
@@ -22,7 +22,7 @@ import { initRedirectAlerts } from "./alerts.js";
 // ---- CRUD Operations ----
 
 async function addRule(rule) {
-  const errors = validateRule(rule);
+  const errors = await validateRuleWithChrome(rule);
   if (errors.length > 0) {
     throw new Error("Invalid rule: " + errors.join("; "));
   }
@@ -43,7 +43,7 @@ async function updateRule(partial) {
   const merged = { ...rules[i], ...partial, id: rules[i].id };
   if (merged.type !== "regex") delete merged.regexSubstitution;
 
-  const errors = validateRule(merged);
+  const errors = await validateRuleWithChrome(merged);
   if (errors.length > 0) {
     throw new Error("Invalid rule: " + errors.join("; "));
   }
