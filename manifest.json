@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Resurrector: URL Redirector",
-  "version": "2.0.0",
-  "description": "A lightweight URL redirector with wildcard and regex support. The reincarnation of the original Redirector.",
+  "version": "2.0.1",
+  "description": "A lightweight URL redirector with wildcard and regex support. Imports rules from the original Redirector extension.",
   "permissions": [
     "declarativeNetRequest",
     "declarativeNetRequestWithHostAccess",

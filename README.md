@@ -7,7 +7,7 @@
 <p align="center">
   A lightweight Chrome extension for URL redirection.<br>
   Create custom redirect rules with wildcard and regex support.<br>
-  The reincarnation of the original <a href="https://github.com/einaregilsson/Redirector">Redirector</a> extension.
+  Inspired by Einar Egilsson's original <a href="https://github.com/einaregilsson/Redirector">Redirector</a>, and imports its rules.
 </p>
 
 <p align="center">
@@ -361,7 +361,7 @@ If you're coming from the original Redirector extension:
 
 ## License
 
-MIT
+[MIT](LICENSE)
 
 ---
 
