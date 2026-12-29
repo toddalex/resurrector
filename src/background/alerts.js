@@ -38,11 +38,27 @@ const sameUrl = (a, b) => {
   }
 };
 
+/**
+ * A rule's RE2 pattern as a JS RegExp (case-insensitive, like DNR). Covers the RE2-only syntax
+ * people actually use: (?P<name>...) groups and leading flags like (?i) or (?s). Throws on the rest.
+ */
+function re2ToJsRegExp(pattern) {
+  let source = pattern.replace(/\(\?P</g, "(?<");
+  let flags = "i";
+  const lead = /^\(\?([imsU]+)\)/.exec(source);
+  if (lead) {
+    source = source.slice(lead[0].length);
+    if (lead[1].includes("s")) flags += "s";
+    if (lead[1].includes("m")) flags += "m";
+  }
+  return new RegExp(source, flags);
+}
+
 /** What Chrome would turn `url` into under this rule, or null when the rule does not match it. */
 function expectedTarget(rule, url) {
   try {
     if (rule.type === "regex") {
-      const m = new RegExp(rule.from, "i").exec(url);
+      const m = re2ToJsRegExp(rule.from).exec(url);
       if (!m) return null;
       const replaced = (rule.regexSubstitution || rule.to || "").replace(/\\(\d)/g, (_, n) => m[Number(n)] ?? "");
       // Only the matched part is replaced, the rest of the URL stays
@@ -84,13 +100,20 @@ async function onRedirect(details) {
   const rule = findRuleForRedirect(await activeRules(), details.url, details.redirectUrl);
   if (!rule) return; // an ordinary server redirect, not ours
 
-  const list = pending.get(details.tabId) || [];
-  list.push({ name: rule.name || "Redirect rule", from: details.url, to: details.redirectUrl });
+  const isPage = details.type === "main_frame";
+  let list = pending.get(details.tabId) || [];
+  // A new page load replaces page redirects still queued for this tab (e.g. a search Chrome prefetched
+  // while you typed), except earlier hops of this same redirect chain.
+  if (isPage) list = list.filter((item) => !item.page || item.to === details.url);
+  // Chrome can preload a page and then load it again: one redirect, one notice
+  if (!list.some((item) => item.from === details.url && item.to === details.redirectUrl)) {
+    list.push({ name: rule.name || "Redirect rule", from: details.url, to: details.redirectUrl, page: isPage });
+  }
   pending.set(details.tabId, list);
 
   // A redirected page load is shown once the new page has loaded (see tabs.onUpdated below);
   // redirects of images, scripts and so on inside a loaded page are shown right away.
-  if (details.type !== "main_frame") scheduleFlush(details.tabId);
+  if (!isPage) scheduleFlush(details.tabId);
 }
 
 function scheduleFlush(tabId) {

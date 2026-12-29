@@ -2,6 +2,20 @@
 
 All notable changes to Resurrector (Redirector) will be documented in this file.
 
+## [2.0.1] - 2026-12-26
+
+### Changed
+- **Description** — The extension and README now describe Resurrector as inspired by Einar Egilsson's original Redirector, replacing "the reincarnation of the original Redirector"
+
+### Added
+- **LICENSE file** — The MIT license is now included in the repository
+
+### Fixed
+- **Regex validation now matches Chrome** — Regex rules are checked with Chrome's own RE2 engine instead of JavaScript's. Valid RE2 like `(?i)`, `(?s)` and named groups `(?P<name>...)` is no longer rejected, and patterns Chrome can't use (such as backreferences `\1`, or patterns too large for Chrome) are caught when you save instead of failing later
+- **Named groups redirect** — Chrome accepts `(?P<name>...)` and `(?<name>...)` but never redirects with them, so Resurrector now hands Chrome plain numbered groups instead. Your rule keeps the pattern you typed, and `\1` still refers to the same group
+- **Redirect alerts** — Alerts now also recognize rules that use `(?P<name>...)` groups or a leading `(?i)`/`(?s)` flag
+- **No more extra alerts** — A redirect shows one alert even when Chrome preloads the page first, and a search Chrome prefetched while you typed no longer shows up as an alert on the next page
+
 ## [2.0.0] - 2026-12-24
 
 ### Changed

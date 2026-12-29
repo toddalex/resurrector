@@ -21,7 +21,7 @@ import {
   msgGetEnabled,
   msgSetEnabled,
   msgSyncIcon,
-  checkRe2Compatibility,
+  checkRegexWithChrome,
 } from "../shared/storage.js";
 import { convertRedirectorFormat } from "../shared/redirector.js";
 import { getSettings, setSetting } from "../shared/settings.js";
@@ -512,7 +512,7 @@ async function saveEdit(id) {
   if (!draft) return;
   const item = labelItem(id);
 
-  const built = buildRuleFromInput(draft);
+  const built = await buildRuleFromInput(draft);
   if (built.error) {
     draft.error = built.error;
     showEditError(item, built.error);
@@ -966,7 +966,7 @@ function resetForm() {
  * Check a rule's fields and build the rule object to save. Shared by the Add form and the inline editor.
  * Returns { error } (a message for the user) or { rule, from, to } with the URLs normalized.
  */
-function buildRuleFromInput({ name, from, to, isRegex }) {
+async function buildRuleFromInput({ name, from, to, isRegex }) {
   let fromUrl = from.trim();
   let toUrl = to.trim();
 
@@ -986,21 +986,13 @@ function buildRuleFromInput({ name, from, to, isRegex }) {
       return { error: "Invalid 'From URL'. Please enter a URL starting with http://, https://, or * for wildcard.\n\nExample: https://old-site.com/*" };
     }
   } else {
-    // Validate regex pattern syntax
-    try {
-      new RegExp(fromUrl);
-    } catch {
-      return { error: "Invalid regex pattern in 'From URL'. Please check your syntax.\n\nTest patterns at regex101.com (select Golang flavor for RE2 compatibility)." };
-    }
-    // Check for RE2-incompatible features
-    const re2Issues = checkRe2Compatibility(fromUrl);
-    if (re2Issues.length > 0) {
+    // Ask Chrome itself: it uses RE2, which differs from JavaScript regex both ways
+    const regexError = await checkRegexWithChrome(fromUrl);
+    if (regexError) {
       return {
         error:
-          "Your regex uses features not supported by Chrome's RE2 engine:\n\n" +
-          re2Issues.map((i) => "  - " + i).join("\n") +
-          "\n\nChrome does not support lookaheads or lookbehinds.\n" +
-          "Tip: Use the Golang flavor on regex101.com for RE2-compatible testing.",
+          regexError + ".\n\n" +
+          "Tip: Test patterns on regex101.com with the Golang flavor for RE2 compatibility.",
       };
     }
   }
@@ -1014,7 +1006,7 @@ function buildRuleFromInput({ name, from, to, isRegex }) {
 async function handleFormSubmit(e) {
   e.preventDefault();
 
-  const built = buildRuleFromInput({
+  const built = await buildRuleFromInput({
     name: ruleName.value,
     from: ruleFrom.value,
     to: ruleTo.value,

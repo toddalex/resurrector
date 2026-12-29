@@ -97,6 +97,15 @@ export async function migrateLocalToSync() {
 }
 
 // ---- Map internal rule to DNR rule (MV3) ----
+/**
+ * Turn named groups (?P<name>...) and (?<name>...) into plain (...) groups. Chrome accepts named
+ * groups but then never redirects with them. Numbering is unchanged, so \1 still means the same group.
+ */
+export function unnameGroups(pattern) {
+  return pattern.replace(/(\\*)\(\?P?<([A-Za-z_]\w*)>/g, (m, slashes) =>
+    slashes.length % 2 ? m : slashes + "(");
+}
+
 export function toDnrRule(internalRule) {
   const resourceTypes = internalRule.resourceTypes?.length
     ? internalRule.resourceTypes
@@ -116,7 +125,7 @@ export function toDnrRule(internalRule) {
   const condition = { resourceTypes };
 
   if (internalRule.type === "regex") {
-    condition.regexFilter = internalRule.from;
+    condition.regexFilter = unnameGroups(internalRule.from);
   } else {
     // Convert wildcard pattern to urlFilter
     condition.urlFilter = internalRule.from;
@@ -143,7 +152,6 @@ const RE2_UNSUPPORTED = [
   { pattern: /\(\?!/, label: "negative lookahead (?!...)" },
   { pattern: /\(\?<=/, label: "positive lookbehind (?<=...)" },
   { pattern: /\(\?<!/, label: "negative lookbehind (?<!...)" },
-  { pattern: /\(\?P</, label: "named capture group (?P<...>)" },
 ];
 
 export function checkRe2Compatibility(pattern) {
@@ -154,6 +162,41 @@ export function checkRe2Compatibility(pattern) {
     }
   }
   return issues;
+}
+
+/**
+ * Ask Chrome whether it accepts this regex (RE2, case-insensitive like our rules).
+ * Returns null when it does, else a short reason. Lookarounds get a named hint.
+ */
+export async function checkRegexWithChrome(pattern) {
+  const isRegexSupported = globalThis.chrome?.declarativeNetRequest?.isRegexSupported;
+  if (!isRegexSupported) return null; // nothing to ask; Chrome still has the final say on save
+  let result;
+  try {
+    result = await chrome.declarativeNetRequest.isRegexSupported({ regex: pattern, isCaseSensitive: false });
+  } catch {
+    return null;
+  }
+  if (result?.isSupported) return null;
+  const re2Issues = checkRe2Compatibility(pattern);
+  if (re2Issues.length > 0) {
+    return "Unsupported RE2 syntax: " + re2Issues.join(", ") +
+      ". Chrome uses RE2, which does not support lookaheads or lookbehinds";
+  }
+  if (result?.reason === "memoryLimitExceeded") {
+    return "Regex is too complex for Chrome (memory limit exceeded). Try a simpler pattern";
+  }
+  return "Invalid regex pattern in From URL";
+}
+
+/** validateRule plus Chrome's own regex check. Use this when saving a rule. */
+export async function validateRuleWithChrome(rule) {
+  const errors = validateRule(rule);
+  if (rule.type === "regex" && rule.from?.trim()) {
+    const regexError = await checkRegexWithChrome(rule.from);
+    if (regexError) errors.push(regexError);
+  }
+  return errors;
 }
 
 // ---- Validate a DNR rule before registering ----
@@ -167,19 +210,6 @@ export function validateRule(rule) {
   if (rule.type === "regex") {
     if (!rule.regexSubstitution || !rule.regexSubstitution.trim()) {
       errors.push("To URL (regex substitution) is required");
-    }
-    try {
-      new RegExp(rule.from);
-    } catch {
-      errors.push("Invalid regex pattern in From URL");
-    }
-    // Check for RE2-incompatible features
-    const re2Issues = checkRe2Compatibility(rule.from || "");
-    if (re2Issues.length > 0) {
-      errors.push(
-        "Unsupported RE2 syntax: " + re2Issues.join(", ") +
-        ". Chrome uses RE2 which does not support lookaheads or lookbehinds"
-      );
     }
   } else {
     if (!rule.to || !rule.to.trim()) {
